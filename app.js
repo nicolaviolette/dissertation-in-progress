@@ -9,7 +9,7 @@ const D = {
   rump:{n:'Rumpimmeln',img:'06_rumpimmeln',fx:'rump'}, ki:{n:'J. fragt die KI',img:'07_fragt_die_ki',fx:'ki'}, gec:{n:'Gecarried',img:'08_gecarried',fx:'gec'},
   kids:{n:'Kids Dinner',img:'09_kids_dinner',fx:'kids'}, war:{n:'Ich war’s nicht!',img:'10_das_war_ich_nicht',fx:'war'}, kurz:{n:'Kurze Frage',img:'11_was_ist_ein_tangle',fx:'kurz'},
   gelb:{n:'Gelber Schein',img:'12_gelber_schein',fx:'gelb'}, lit:{n:'Literaturrecherche',img:'13_literaturrecherche',fx:'lit'}, vord:{n:'Vorgedrängelt?',img:'14_vorgedraengelt',fx:'vord'},
-  flur:{n:'Flurfunk',img:'15_flurfunk',fx:'flur'}, kopf:{n:'In J.s Kopf',img:'16_im_kopf',fx:'free'}, res:{n:'Research Stay',img:'17_research_stay',fx:'free'}
+  flur:{n:'Flurfunk',img:'15_flurfunk',fx:'flur'}, kopf:{n:'In J. Kopf',img:'16_im_kopf',fx:'free'}, res:{n:'Research Stay',img:'17_research_stay',fx:'free'}
 };
 const FXNAME = {abm:'Abmahnung',chef:'Chefkontrolle',rump:'Rumpimmeln',ki:'J. fragt die KI',gec:'Gecarried',kids:'Kids Dinner',war:'Ich war’s nicht!',kurz:'Kurze Frage',gelb:'Gelber Schein',lit:'Literaturrecherche',vord:'Vorgedrängelt?',flur:'Flurfunk',free:'Kreativ-Karte'};
 const TABLE = {3:[2,1,12,8],4:[3,1,14,8],5:[4,1,16,11],6:[4,2,18,6],7:[5,2,20,9],8:[6,2,22,12]};
@@ -754,7 +754,7 @@ function mountCfg(getN, mem) {
 const cfgHtml = `<label class="chk"><input type="checkbox" id="optL"> Spezialrolle „Arbeitslos“ (ersetzt eine Promovierenden-Rolle)</label>
   <label>Unbefristete Stelle – eure Hausregel (optional)<input id="optU" placeholder="z. B. Wer Kaffee holt, muss allen einen mitbringen."></label>
   <details class="cfg" id="cfg"><summary>Kartenanzahl &amp; Zahlen anpassen</summary><div id="cfgBody"></div>
-    <div id="kreativ" hidden class="names" style="margin-top:8px"><input id="tJ" placeholder="Regel für „In J.s Kopf“"><input id="tR" placeholder="Regel für „Research Stay“"></div>
+    <div id="kreativ" hidden class="names" style="margin-top:8px"><input id="tJ" placeholder="Regel für „In J. Kopf“"><input id="tR" placeholder="Regel für „Research Stay“"></div>
     <div class="cfgsum" id="cfgSum"></div>
     <div class="row" style="justify-content:flex-start;margin:4px 0 8px"><button id="cfgReset" type="button">Auf Standard zurücksetzen</button></div></details>`;
 const loadMem = () => { try { return JSON.parse(localStorage.getItem('dip-cfg')) || {}; } catch (e) { return {}; } };
