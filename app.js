@@ -596,15 +596,15 @@ document.addEventListener('click', e => {
 $('toBtn').onclick = () => openPad(null);
 /* office clock & night */
 let GT0 = null, NIGHTADD = 0, LAMP0 = null;
-const DAYSTART = 16 * 60;
+const DAYSTART = 16 * 60, CLOCKSPEED = 96; // TEST: Mitternacht nach 5 Minuten (normal: 15 → nach 32 Minuten)
 const clockSvg = (h, m) => `<svg class="clki" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="#fffdf7" stroke="currentColor" stroke-width="1.6"/><path d="M10 10V5.5" transform="rotate(${(h % 12) * 30 + m / 2} 10 10)" stroke="#22180a" stroke-width="1.8" stroke-linecap="round"/><path d="M10 10V3.8" transform="rotate(${m * 6} 10 10)" stroke="#c8102e" stroke-width="1.2" stroke-linecap="round"/></svg>`;
 function gameEl() { if (!document.querySelector('#app .felt, #app .mpiles')) return null; const t0 = MODE === 'guest' ? GT0 : S && S.t0; return t0 ? Date.now() - t0 + NIGHTADD : null; }
 function updNight() {
   const el = gameEl(), n = $('night');
   if (el === null) { n.style.opacity = 0; document.body.classList.remove('lamp'); document.querySelectorAll('.clk').forEach(c => { c.innerHTML = ''; }); $('clockPill').hidden = true; return; }
-  const m = DAYSTART + el / 60000 * 15, hh = Math.floor(m / 60) % 24, mm = Math.floor(m % 60);
+  const m = DAYSTART + el / 60000 * CLOCKSPEED, hh = Math.floor(m / 60) % 24, mm = Math.floor(m % 60);
   const m5 = Math.floor(mm / 5) * 5, txt = `${clockSvg(hh, m5)}<span>Büro ${String(hh).padStart(2, '0')}:${String(m5).padStart(2, '0')}</span>`;
-  document.querySelectorAll('.clk').forEach(c => { if (c.innerHTML !== txt) c.innerHTML = txt; c.title = 'Uhrzeit im Büro: 1 Spielminute = 15 Büro-Minuten. Ab 18 Uhr wird es dunkel, um Mitternacht geht die Lampe an.'; }); $('clockPill').hidden = false;
+  document.querySelectorAll('.clk').forEach(c => { if (c.innerHTML !== txt) c.innerHTML = txt; c.title = 'Uhrzeit im Büro (Testmodus: schnell). Ab 18 Uhr wird es dunkel, um Mitternacht geht die Lampe an.'; }); $('clockPill').hidden = false;
   const x = m / 60, al = x < 18 ? 0 : x < 21 ? (x - 18) / 3 * .5 : x < 24 ? .5 + (x - 21) / 3 * .22 : .72;
   n.style.opacity = al.toFixed(3);
   const lamp = x >= 24; document.body.classList.toggle('lamp', lamp);
@@ -1260,7 +1260,7 @@ function endScreen(X) {
   [['coffee', '☕', 'Koffein-Junkie', n => `${n} Tassen Kaffee`], ['cake', '🍰', 'Kuchenmonster', n => `${n}× Kuchen geschnappt`], ['timer', '⏰', 'Wecker-Nervensäge', n => `${n}× den Wecker gestellt`], ['alarm', '🐌', 'Gemütlichkeits-Preis', n => `${n}× hat der Wecker geklingelt`],
    ['ball', '🎯', 'Papierkugel-Sniper', n => `${n}× geworfen`], ['hit', '🤕', 'Meistbeworfen', n => `${n}× getroffen worden`], ['fly', '✈️', 'Flugbereitschaft', n => `${n} Papierflieger verschickt`], ['react', '🎭', 'Drama-Queen/King', n => `${n} Reaktionen`]]
     .forEach(([k, ic, ti, f]) => { const r = tp2(k); add(ic, ti, r.l, f(r.n)); });
-  if (X.dur) { const m = DAYSTART + X.dur / 60000 * 15; if (m >= 24 * 60) aw.push(`<div class="aw"><span class="ic">🦉</span><div><b>Nachtschicht-Orden</b><small>Alle · bis ${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')} Uhr im Büro geblieben</small></div></div>`); }
+  if (X.dur) { const m = DAYSTART + X.dur / 60000 * CLOCKSPEED; if (m >= 24 * 60) aw.push(`<div class="aw"><span class="ic">🦉</span><div><b>Nachtschicht-Orden</b><small>Alle · bis ${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')} Uhr im Büro geblieben</small></div></div>`); }
   const fired = X.players.filter(q => q.fired); if (fired.length) aw.push(`<div class="aw"><span class="ic">📮</span>${avOf(fired[0])}<div><b>Post von der Personalabteilung</b><small>${fired.map(q => esc(q.name)).join(', ')} · gefeuert</small></div></div>`);
   const pct = Math.max(0, Math.min(100, sum / X.target * 100));
   const diss = X.thesis.map((t, i) => { const v = val(t.c.k), q = byName(t.by), lie = t.claim !== null && t.claim !== v;
@@ -1297,7 +1297,7 @@ function startScreen() {
   setFirePill(0);
   const resumeLocal = saved && !saved.winner && !saved.online, resumeHost = saved && !saved.winner && saved.online && saved.code;
   $('app').innerHTML = `<div class="sheet startbox" style="margin:10px auto;max-height:none">
-    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 29</small></p>
+    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 30</small></p>
     <div class="modes">
       <button class="mode" id="mHost"><span class="ic">🌐</span><b>Online-Raum eröffnen</b><small>Du bist Gastgeber:in. Die anderen treten mit Code oder Link bei – jede:r am eigenen Handy oder Laptop.</small></button>
       <button class="mode" id="mJoin"><span class="ic">🔑</span><b>Online beitreten</b><small>Mit dem Raum-Code oder dem Einladungslink.</small></button>
@@ -1315,7 +1315,7 @@ function profileScreen(kind, err) {
   const pr = myProfile(); let av = pr.av || null;
   const code = roomFromUrl();
   $('app').innerHTML = `<div class="sheet" style="margin:10px auto;max-height:none">
-    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 29</small></h2>
+    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 30</small></h2>
     ${err ? `<p class="warnbox">${esc(err)}</p>` : ''}
     <div class="setup"><label>Dein Name und Bild</label>
       <div class="nm"><button type="button" class="avb" id="pAv" title="Bild wählen"></button><input id="pName" value="${esc(pr.name || '')}" placeholder="Name" maxlength="20" autocomplete="nickname"></div>
