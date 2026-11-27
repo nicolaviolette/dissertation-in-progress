@@ -5,13 +5,13 @@ const BACK = 'img/98_rueckseite_spielkarten.jpg', RBACK = 'img/99_rueckseite_rol
 const D = {
   q:{n:'Q.E.D.',img:'01_plus1_qed',v:1}, k:{n:'Kaffeepause',img:'02_null_kaffeepause',v:0}, m:{n:'Nichts aufgeschrieben',img:'03_minus2_nichts_aufgeschrieben',v:-2},
   abm:{n:'Abmahnung',img:'04_abmahnung',fx:'abm'},
-  chR:{n:'Kontrolle von RHD',img:'05_chefkontrolle_1',fx:'chef'}, chM:{n:'Kontrolle von M.',img:'05_chefkontrolle_2',fx:'chef'}, chN:{n:'Kontrolle von N.',img:'05_chefkontrolle_3',fx:'chef'},
-  rump:{n:'Rumpimmeln',img:'06_rumpimmeln',fx:'rump'}, ki:{n:'J. fragt die KI',img:'07_fragt_die_ki',fx:'ki'}, gec:{n:'Gecarried',img:'08_gecarried',fx:'gec'},
+  chR:{n:'Kontrolle von Rainer',img:'05_chefkontrolle_1',fx:'chef'}, chM:{n:'Kontrolle von Magnus',img:'05_chefkontrolle_2',fx:'chef'}, chN:{n:'Kontrolle von Norbert',img:'05_chefkontrolle_3',fx:'chef'},
+  rump:{n:'Rumpimmeln',img:'06_rumpimmeln',fx:'rump'}, ki:{n:'Jasper fragt die KI',img:'07_fragt_die_ki',fx:'ki'}, gec:{n:'Gecarried',img:'08_gecarried',fx:'gec'},
   kids:{n:'Kids Dinner',img:'09_kids_dinner',fx:'kids'}, war:{n:'Ich war’s nicht!',img:'10_das_war_ich_nicht',fx:'war'}, kurz:{n:'Kurze Frage',img:'11_was_ist_ein_tangle',fx:'kurz'},
   gelb:{n:'Gelber Schein',img:'12_gelber_schein',fx:'gelb'}, lit:{n:'Literaturrecherche',img:'13_literaturrecherche',fx:'lit'}, vord:{n:'Vorgedrängelt?',img:'14_vorgedraengelt',fx:'vord'},
-  flur:{n:'Flurfunk',img:'15_flurfunk',fx:'flur'}, kopf:{n:'In J. Kopf',img:'16_im_kopf',fx:'free'}, res:{n:'Research Stay',img:'17_research_stay',fx:'free'}
+  flur:{n:'Flurfunk',img:'15_flurfunk',fx:'flur'}, kopf:{n:'In Jesus’ Kopf',img:'16_im_kopf',fx:'free'}, res:{n:'Research Stay',img:'17_research_stay',fx:'free'}
 };
-const FXNAME = {abm:'Abmahnung',chef:'Chefkontrolle',rump:'Rumpimmeln',ki:'J. fragt die KI',gec:'Gecarried',kids:'Kids Dinner',war:'Ich war’s nicht!',kurz:'Kurze Frage',gelb:'Gelber Schein',lit:'Literaturrecherche',vord:'Vorgedrängelt?',flur:'Flurfunk',free:'Kreativ-Karte'};
+const FXNAME = {abm:'Abmahnung',chef:'Chefkontrolle',rump:'Rumpimmeln',ki:'Jasper fragt die KI',gec:'Gecarried',kids:'Kids Dinner',war:'Ich war’s nicht!',kurz:'Kurze Frage',gelb:'Gelber Schein',lit:'Literaturrecherche',vord:'Vorgedrängelt?',flur:'Flurfunk',free:'Kreativ-Karte'};
 const TABLE = {3:[2,1,12,8],4:[3,1,14,8],5:[4,1,16,11],6:[4,2,18,6],7:[5,2,20,9],8:[6,2,22,12]};
 const CFG = [
   { g: 'Rollen & Ziel', items: [
@@ -28,14 +28,15 @@ const CFG = [
 const CFG_ITEMS = CFG.flatMap(x => x.items);
 const cfgDefault = (it, n) => it.dep ? (it.dep === 1 ? TABLE[n][1] : it.dep === 2 ? TABLE[n][2] : it.dep === 4 ? (n === 3 ? 4 : 3) : TABLE[n][3]) : it.def;
 const PERS = ['p1','p2','p3','p4','p5','p6'];
-const DEFNAMES = ['N.','R.','L.','H.','M.','S.','Ma.','F.'];
+const DEFNAMES = ['Nanni','Rico','Leon','Hugo','Mateo','Simon','Mona','Finn'];
 const AVS = ['a01','a02','a03','a04','a05','a06','a07','a08','a09','a10','a11','a12','a13','a14','a15','a16','a17','a18','gast'];
-const AVNAME = { a01: 'N.', a02: 'R.', a03: 'L.', a04: 'H.', a05: 'M.', a06: 'S.', a07: 'M.', a08: 'F.', a09: 'J.', a10: 'J.', a11: 'C.', a12: 'I.', a13: 'M.', a14: 'H.', a15: 'R.', a16: 'M.', a17: 'N.', a18: 'M.', gast: 'Gast' };
+const AVNAME = { a01: 'Nanni', a02: 'Rico', a03: 'Leon', a04: 'Hugo', a05: 'Mateo', a06: 'Simon', a07: 'Mona', a08: 'Finn', a09: 'Jasper', a10: 'Jesus', a11: 'Clemens', a12: 'Isa', a13: 'Matteo', a14: 'Hanni', a15: 'Rainer', a16: 'Magnus', a17: 'Norbert', a18: 'Matheo', gast: 'Gast' };
+const AVALIAS = { nanni: 'a01', rico: 'a02', leon: 'a03', hugo: 'a04', mateo: 'a05', simon: 'a06', mona: 'a07', finn: 'a08', jasper: 'a09', jesus: 'a10', clemens: 'a11', isa: 'a12', matteo: 'a13', hanni: 'a14', rainer: 'a15', magnus: 'a16', norbert: 'a17', matheo: 'a18' };
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
 // Easter egg: your own first name gives your own avatar. Only salted hashes are stored here, never names.
 const AVH = {'c11e4e14':'a01','f3159185':'a02','877cbc90':'a03','590888c4':'a04','5b81c6e9':'a05','b5d87c54':'a06','4cbb8541':'a07','9b210b3d':'a08','07cf7289':'a09','1f4aacf7':'a10','af4c6be7':'a11','87d52e4b':'a12','ccc758e9':'a13','51febef2':'a14','c82c4ad3':'a15','3bbb6a7e':'a16','232fe5a6':'a17','a1d1db0d':'a18'};
 const fnv = s => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(s)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
-const avKey = name => { const n = norm(name); for (let k = Math.min(n.length, 12); k >= 3; k--) { const v = AVH[fnv('dip26:' + n.slice(0, k))]; if (v) return v; } return null; };
+const avKey = name => { const n = norm(name); const al = Object.keys(AVALIAS).sort((x, y) => y.length - x.length).find(k => n === k || n.startsWith(k)); if (al) return AVALIAS[al]; for (let k = Math.min(n.length, 12); k >= 3; k--) { const v = AVH[fnv('dip26:' + n.slice(0, k))]; if (v) return v; } return null; };
 const isTh = c => D[c.k].v !== undefined;
 const val = k => (D[k].v === undefined ? 0 : D[k].v);
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -138,7 +139,7 @@ function confetti(cols, ms = 3200, emoji) {
     if (t - t0 < ms) requestAnimationFrame(fr); else cv.remove(); })(t0);
 }
 const gradeOf = (sum, tg) => { const d = sum - tg;
-  return d >= 5 ? { t: 'summa cum laude – mit Sternchen ⭐', n: '0,7', top: 2, note: 'Die Kommission empfiehlt den Preis für die beste Dissertation des Jahrgangs. R. schreibt dir persönlich ein Gutachten.' }
+  return d >= 5 ? { t: 'summa cum laude – mit Sternchen ⭐', n: '0,7', top: 2, note: 'Die Kommission empfiehlt den Preis für die beste Dissertation des Jahrgangs. Rainer schreibt dir persönlich ein Gutachten.' }
     : d >= 3 ? { t: 'summa cum laude', n: '0,7', top: 1, note: 'Ausgezeichnet! Die Kommission ist sprachlos.' }
     : d === 2 ? { t: 'magna cum laude', n: '1,0', top: 0, note: 'Sehr gut! Fast schon verdächtig gut.' }
     : d === 1 ? { t: 'cum laude', n: '2,0', top: 0, note: 'Gut! Ein Punkt Puffer – sauber gearbeitet.' }
@@ -467,7 +468,7 @@ function playCake() {
   d.onclick = () => { if (MODE === 'guest') { if (NET.conn) NET.conn.send({ t: 'cake' }); } else hostCakeClaim(MODE === 'host' ? ME : (S ? S.turn : -1)); };
   document.body.appendChild(d); SFX.cake();
 }
-function playCakeGone() { const c = $('cake'); if (c) c.remove(); toast('🍰 Zu langsam – R. hat den Kuchen gegessen.', 3000); }
+function playCakeGone() { const c = $('cake'); if (c) c.remove(); toast('🍰 Zu langsam – Rainer hat den Kuchen gegessen.', 3000); }
 function playCakeWin(pi) { const c = $('cake'); if (c) c.remove(); const q = VW && VW.players[pi]; SFX.chomp ? SFX.chomp() : SFX.pop(); toast(`🍰 ${q ? q.name : 'Jemand'} hat sich das Stück Kuchen geschnappt!`, 3200); }
 /* paper plane & paper ball */
 const PLANE = '<svg viewBox="0 0 24 24" class="pp"><path d="M2 11.5 22 3l-6.5 18-3.8-7.2z" fill="#fff" stroke="#9a8a70" stroke-width=".9" stroke-linejoin="round"/><path d="M22 3 11.7 13.8l.9 6.6" fill="none" stroke="#9a8a70" stroke-width=".9"/></svg>';
@@ -596,7 +597,7 @@ document.addEventListener('click', e => {
 $('toBtn').onclick = () => openPad(null);
 /* office clock & night */
 let GT0 = null, NIGHTADD = 0, LAMP0 = null;
-const DAYSTART = 16 * 60, CLOCKSPEED = 96; // TEST: Mitternacht nach 5 Minuten (normal: 15 → nach 32 Minuten)
+const DAYSTART = 16 * 60, CLOCKSPEED = 15; // Mitternacht nach 32 Minuten
 const clockSvg = (h, m) => `<svg class="clki" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="#fffdf7" stroke="currentColor" stroke-width="1.6"/><path d="M10 10V5.5" transform="rotate(${(h % 12) * 30 + m / 2} 10 10)" stroke="#22180a" stroke-width="1.8" stroke-linecap="round"/><path d="M10 10V3.8" transform="rotate(${m * 6} 10 10)" stroke="#c8102e" stroke-width="1.2" stroke-linecap="round"/></svg>`;
 function gameEl() { if (!document.querySelector('#app .felt, #app .mpiles')) return null; const t0 = MODE === 'guest' ? GT0 : S && S.t0; return t0 ? Date.now() - t0 + NIGHTADD : null; }
 function updNight() {
@@ -604,7 +605,7 @@ function updNight() {
   if (el === null) { n.style.opacity = 0; document.body.classList.remove('lamp'); document.querySelectorAll('.clk').forEach(c => { c.innerHTML = ''; }); $('clockPill').hidden = true; return; }
   const m = DAYSTART + el / 60000 * CLOCKSPEED, hh = Math.floor(m / 60) % 24, mm = Math.floor(m % 60);
   const m5 = Math.floor(mm / 5) * 5, txt = `${clockSvg(hh, m5)}<span>Büro ${String(hh).padStart(2, '0')}:${String(m5).padStart(2, '0')}</span>`;
-  document.querySelectorAll('.clk').forEach(c => { if (c.innerHTML !== txt) c.innerHTML = txt; c.title = 'Uhrzeit im Büro (Testmodus: schnell). Ab 18 Uhr wird es dunkel, um Mitternacht geht die Lampe an.'; }); $('clockPill').hidden = false;
+  document.querySelectorAll('.clk').forEach(c => { if (c.innerHTML !== txt) c.innerHTML = txt; c.title = 'Uhrzeit im Büro: 1 Spielminute = 15 Büro-Minuten. Ab 18 Uhr wird es dunkel, um Mitternacht geht die Lampe an.'; }); $('clockPill').hidden = false;
   const x = m / 60, al = x < 18 ? 0 : x < 21 ? (x - 18) / 3 * .5 : x < 24 ? .5 + (x - 21) / 3 * .22 : .72;
   n.style.opacity = al.toFixed(3);
   const lamp = x >= 24; document.body.classList.toggle('lamp', lamp);
@@ -767,7 +768,7 @@ function mountCfg(getN, mem) {
 const cfgHtml = `<label class="chk"><input type="checkbox" id="optL"> Spezialrolle „Arbeitslos“ (ersetzt eine Promovierenden-Rolle)</label>
   <label>Unbefristete Stelle – eure Hausregel (optional)<input id="optU" placeholder="z. B. Wer Kaffee holt, muss allen einen mitbringen."></label>
   <details class="cfg" id="cfg"><summary>Kartenanzahl &amp; Zahlen anpassen</summary><div id="cfgBody"></div>
-    <div id="kreativ" hidden class="names" style="margin-top:8px"><input id="tJ" placeholder="Regel für „In J. Kopf“"><input id="tR" placeholder="Regel für „Research Stay“"></div>
+    <div id="kreativ" hidden class="names" style="margin-top:8px"><input id="tJ" placeholder="Regel für „In Jesus’ Kopf“"><input id="tR" placeholder="Regel für „Research Stay“"></div>
     <div class="cfgsum" id="cfgSum"></div>
     <div class="row" style="justify-content:flex-start;margin:4px 0 8px"><button id="cfgReset" type="button">Auf Standard zurücksetzen</button></div></details>`;
 const loadMem = () => { try { return JSON.parse(localStorage.getItem('dip-cfg')) || {}; } catch (e) { return {}; } };
@@ -1297,7 +1298,7 @@ function startScreen() {
   setFirePill(0);
   const resumeLocal = saved && !saved.winner && !saved.online, resumeHost = saved && !saved.winner && saved.online && saved.code;
   $('app').innerHTML = `<div class="sheet startbox" style="margin:10px auto;max-height:none">
-    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 30</small></p>
+    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 31</small></p>
     <div class="modes">
       <button class="mode" id="mHost"><span class="ic">🌐</span><b>Online-Raum eröffnen</b><small>Du bist Gastgeber:in. Die anderen treten mit Code oder Link bei – jede:r am eigenen Handy oder Laptop.</small></button>
       <button class="mode" id="mJoin"><span class="ic">🔑</span><b>Online beitreten</b><small>Mit dem Raum-Code oder dem Einladungslink.</small></button>
@@ -1315,7 +1316,7 @@ function profileScreen(kind, err) {
   const pr = myProfile(); let av = pr.av || null;
   const code = roomFromUrl();
   $('app').innerHTML = `<div class="sheet" style="margin:10px auto;max-height:none">
-    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 30</small></h2>
+    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 31</small></h2>
     ${err ? `<p class="warnbox">${esc(err)}</p>` : ''}
     <div class="setup"><label>Dein Name und Bild</label>
       <div class="nm"><button type="button" class="avb" id="pAv" title="Bild wählen"></button><input id="pName" value="${esc(pr.name || '')}" placeholder="Name" maxlength="20" autocomplete="nickname"></div>
