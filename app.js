@@ -70,12 +70,19 @@ function tone(t0, f, dur, type = 'sine', vol = .2, f2, lp) {
   let node = o.connect(g); if (lp) { const fl = a.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; node = node.connect(fl); }
   node.connect(a.destination); o.start(t0); o.stop(t0 + dur + .05);
 }
+const flick = (t, p = 1, v = 1) => { noise(t, .035, 2600 * p, .9, .2 * v, 'bandpass', 4300 * p); noise(t, .022, 650 * p, 1, .12 * v, 'lowpass'); };
+const thock = t => { noise(t, .14, 340, 1, .55, 'lowpass', 160); tone(t, 150, .14, 'sine', .22, 85); noise(t + .005, .05, 2400, .7, .08, 'bandpass'); };
 const snd = fn => () => { if (muted) return; const a = ac(); if (!a) return; try { fn(a.currentTime); } catch (e) {} };
 const SFX = {
   card: snd(t => noise(t, .32, 3800, .5, .16, 'bandpass', 6500, .12)),
   place: snd(t => tone(t, 520, .12, 'sine', .06, 380)),
   draw: snd(t => { for (let i = 0; i < 3; i++) noise(t + i * .13, .22, 4200, .5, .12, 'bandpass', 6000, .08); }),
   shuffle: snd(t => { for (let i = 0; i < 30; i++) noise(t + .35 + i * .028 + Math.random() * .008, .03, 2300 + Math.random() * 1800, 1.2, .4); noise(t + 1.3, .35, 900, .6, .5, 'bandpass', 4500); }),
+  riffle: snd(t => { let d = 0; for (let i = 0; i < 18; i++) { flick(t + d, .75 + i * .028, .55 + i * .02); d += .026 - i * .0009; } }),
+  flick: (p, v) => { if (muted) return; const a = ac(); if (!a) return; try { flick(a.currentTime, p, v); } catch (e) {} },
+  cascade: (n, st) => { if (muted) return; const a = ac(); if (!a) return; try { const t = a.currentTime, k = Math.min(n, 36);
+    for (let j = 0; j < k; j++) { const i = Math.round(j * (n - 1) / Math.max(1, k - 1)); flick(t + (380 + i * st) / 1000, 1.25 - j / k * .45, .35 + j / k * .4); }
+    thock(t + (420 + n * st) / 1000); } catch (e) {} },
   tick: snd(t => tone(t, 1250, .05, 'square', .05)),
   ding: snd(t => { tone(t, 880, .6, 'sine', .2); tone(t + .08, 1320, .5, 'sine', .09); }),
   stamp: snd(t => { noise(t, .14, 380, .7, 1, 'lowpass'); tone(t, 95, .3, 'sine', .55, 40); }),
@@ -361,8 +368,10 @@ function startSnake(stack, ev) {
   const parts = Array.from({ length: N }, (_, i) => { const im = document.createElement('img'); im.src = BACK; im.className = 'snake'; Object.assign(im.style, { width: w + 'px', height: hh + 'px', zIndex: 230 - Math.min(i, 200) }); im.style.transform = `translate(${home.x}px,${home.y}px)`; document.body.appendChild(im); return { el: im }; });
   let px = ev.clientX - w / 2, py = ev.clientY - hh / 2, hx = home.x, hy = home.y, alive = true, last = 0;
   const trail = [{ x: home.x, y: home.y }];
-  SFX.card();
-  const move = e => { px = e.clientX - w / 2; py = e.clientY - hh / 2; const now = performance.now(); if (now - last > 220) { last = now; SFX.tick(); } };
+  SFX.riffle();
+  let travel = 0, lx = ev.clientX, ly = ev.clientY;
+  const move = e => { const dd = Math.hypot(e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY; travel += dd; px = e.clientX - w / 2; py = e.clientY - hh / 2;
+    const now = performance.now(); if (travel > gap * 1.6 && now - last > 38) { const sp = Math.min(3, travel / Math.max(16, now - last)); travel = 0; last = now; SFX.flick(.8 + sp * .18 + Math.random() * .06, .45 + sp * .12); } };
   const tick = () => {
     if (!alive) return;
     mark();
@@ -384,7 +393,7 @@ function startSnake(stack, ev) {
     const st = Math.min(45, 900 / N);
     parts.forEach((p, i) => { p.el.style.transition = `transform ${380 + i * st}ms cubic-bezier(.5,0,.3,1)`; requestAnimationFrame(() => { p.el.style.transform = `translate(${home.x}px,${home.y}px) rotate(0deg)`; }); setTimeout(() => p.el.remove(), 420 + i * st + 60); });
     const done = 420 + N * st;
-    setTimeout(SFX.place, 420); setTimeout(() => { const s = document.getElementById(id); if (s) s.classList.remove('snaking'); }, done);
+    SFX.cascade(N, st); setTimeout(() => { const s = document.getElementById(id); if (s) s.classList.remove('snaking'); }, done);
   };
   addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
   requestAnimationFrame(tick);
@@ -481,7 +490,7 @@ function openPad(to) {
   const ps = VW.players.map((q, i) => [q, i]).filter(([q, i]) => i !== ME && !q.off);
   const d = document.createElement('div'); d.id = 'pad';
   d.innerHTML = `<div class="padbox"><div class="padhead"><b>✏️ Zettel an</b><div class="padto">${ps.map(([q, i]) => `<button type="button" data-pto="${i}">${avHtml(q.av, q.name)}<span>${esc(q.name)}</span></button>`).join('')}</div><button type="button" class="padx" data-padx aria-label="Schließen">✕</button></div>
-    <div class="padpaper"><canvas></canvas><div class="padhint">Hier mit Finger oder Maus zeichnen …<br><small>Nur die Empfänger:in kann den Zettel lesen.</small></div></div>
+    <div class="padpaper"><canvas></canvas><div class="padhint">Hier mit Finger oder Maus zeichnen …<br><small>Alle sehen den Zettel im Chat – aber nur die Empfänger:in kriegt ihn ins Gesicht.</small></div></div>
     <div class="padtools">${NCOL.map((c, i) => `<button type="button" class="pcol ${i ? '' : 'on'}" data-pc="${i}" style="--c:${c}" aria-label="Farbe"></button>`).join('')}<button type="button" data-pw title="Stiftdicke">✏️ dünn</button><button type="button" data-pu title="Rückgängig">↶</button><button type="button" data-pclr title="Alles löschen">🗑</button></div>
     <div class="padsend"><button type="button" class="pri" data-ps="fly" disabled>${PLANE}<span>Flieger falten</span></button><button type="button" class="pri" data-ps="ball" disabled>${BALL}<span>Zerknüllen &amp; werfen</span></button></div></div>`;
   document.body.appendChild(d);
@@ -524,11 +533,15 @@ function hostNote(snd, from, to, kind, d, tok) {
   if (to === ME) gotNote(m); else sendTo(to, { t: 'note', m });
   const ack = { ...m, toName: S.players[to].name };
   if (tok) { const c = NET.byToken[tok]; if (c) c.send({ t: 'noteack', m: ack }); } else sentNote(ack);
+  // everyone else sees the drawing in the chat too – nothing is gatekept, only the jumpscare is personal
+  Object.entries(NET.byToken).forEach(([t, c]) => { if (t !== tok && t !== S.players[to].token) c.send({ t: 'notepub', m: ack }); });
+  if (tok && to !== ME) pubNote(ack);
 }
 const NOTES = [];
 function logNote(m, label) { NOTES.push(m); addChat({ name: m.name, av: m.av, ts: m.ts, text: '', priv: label, img: noteThumb(m.d), nid: NOTES.length - 1 }, true); }
-function gotNote(m) { logNote(m, (m.kind === 'ball' ? '🗞️' : '✈️') + ' privat an dich'); showNote(m, true); }
-function sentNote(m) { logNote(m, (m.kind === 'ball' ? '🗞️' : '✈️') + ' privat an ' + (m.toName || '')); toast(m.kind === 'ball' ? `🗞️ Zettel an ${m.toName} geworfen!` : `✈️ Flieger an ${m.toName} ist unterwegs!`, 2200); }
+function gotNote(m) { logNote(m, (m.kind === 'ball' ? '🗞️' : '✈️') + ' an dich'); showNote(m, true); }
+function pubNote(m) { logNote(m, (m.kind === 'ball' ? '🗞️' : '✈️') + ' an ' + (m.toName || '')); }
+function sentNote(m) { logNote(m, (m.kind === 'ball' ? '🗞️' : '✈️') + ' an ' + (m.toName || '')); toast(m.kind === 'ball' ? `🗞️ Zettel an ${m.toName} geworfen!` : `✈️ Flieger an ${m.toName} ist unterwegs!`, 2200); }
 document.addEventListener('click', e => { const t = e.target.closest('[data-nid]'); if (t && NOTES[+t.dataset.nid]) showNote(NOTES[+t.dataset.nid], false); });
 async function showNote(m, scare) {
   const old = $('scare'); if (old) old.remove();
@@ -545,7 +558,7 @@ async function showNote(m, scare) {
     ob.remove();
   }
   const pp = document.createElement('div'); pp.className = 'notebig ' + (ball ? 'ball' : 'fly');
-  pp.innerHTML = `<div class="nh">${avHtml(m.av, m.name)}<div><b>${esc(m.name)}</b><small>${ball ? 'hat dich mit einem Zettel abgeworfen!' : 'hat dir einen Papierflieger geschickt'}</small></div></div><canvas></canvas><div class="crease"></div><small class="nx">nur du siehst das · tippen zum Schließen</small>`;
+  pp.innerHTML = `<div class="nh">${avHtml(m.av, m.name)}<div><b>${esc(m.name)}</b><small>${ball ? 'hat dich mit einem Zettel abgeworfen!' : 'hat dir einen Papierflieger geschickt'}</small></div></div><canvas></canvas><div class="crease"></div><small class="nx">tippen zum Schließen</small>`;
   box.appendChild(pp); box.onclick = () => box.remove();
   const cv = pp.querySelector('canvas'); SFX.paper();
   await sleep(scare ? FX(650) : 0);
@@ -561,7 +574,6 @@ function playThrow(from, to, kind) {
   const vis = els => els.find(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; });
   const fe = from >= 0 ? vis(avEls(from)) : null, te = vis(avEls(to));
   const q = VW && VW.players, fn = from >= 0 && q && q[from] ? q[from].name : 'Jemand', tn = q && q[to] ? q[to].name : '';
-  if (from !== ME) addChat({ sys: true, text: kind === 'ball' ? `🗞️ ${fn} wirft einen Zettel nach ${tn}!` : `✈️ ${fn} schickt ${tn} einen Papierflieger.` }, true);
   const hit = () => { if (kind === 'ball') { SFX.bonk(); const si = EMOTES.findIndex(e => e[1] === 'shock'); if (si >= 0) playReact(to, si); } else SFX.paper(); };
   if (FASTM || !te) { hit(); return; }
   const fr = fe ? fe.getBoundingClientRect() : { left: innerWidth - 80, top: innerHeight - 80, width: 0, height: 0 }, tr = te.getBoundingClientRect();
@@ -584,14 +596,15 @@ document.addEventListener('click', e => {
 $('toBtn').onclick = () => openPad(null);
 /* office clock & night */
 let GT0 = null, NIGHTADD = 0, LAMP0 = null;
-const DAYSTART = 16 * 60, CLOCKS = '🕛🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚';
+const DAYSTART = 16 * 60;
+const clockSvg = (h, m) => `<svg class="clki" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="#fffdf7" stroke="currentColor" stroke-width="1.6"/><path d="M10 10V5.5" transform="rotate(${(h % 12) * 30 + m / 2} 10 10)" stroke="#22180a" stroke-width="1.8" stroke-linecap="round"/><path d="M10 10V3.8" transform="rotate(${m * 6} 10 10)" stroke="#c8102e" stroke-width="1.2" stroke-linecap="round"/></svg>`;
 function gameEl() { if (!document.querySelector('#app .felt, #app .mpiles')) return null; const t0 = MODE === 'guest' ? GT0 : S && S.t0; return t0 ? Date.now() - t0 + NIGHTADD : null; }
 function updNight() {
   const el = gameEl(), n = $('night');
-  if (el === null) { n.style.opacity = 0; document.body.classList.remove('lamp'); document.querySelectorAll('.clk').forEach(c => { c.textContent = ''; }); $('clockPill').hidden = true; return; }
+  if (el === null) { n.style.opacity = 0; document.body.classList.remove('lamp'); document.querySelectorAll('.clk').forEach(c => { c.innerHTML = ''; }); $('clockPill').hidden = true; return; }
   const m = DAYSTART + el / 60000 * 15, hh = Math.floor(m / 60) % 24, mm = Math.floor(m % 60);
-  const txt = `${CLOCKS[hh % 12]} ${String(hh).padStart(2, '0')}:${String(Math.floor(mm / 5) * 5).padStart(2, '0')}`;
-  document.querySelectorAll('.clk').forEach(c => { c.textContent = txt; }); $('clockPill').hidden = false;
+  const m5 = Math.floor(mm / 5) * 5, txt = `${clockSvg(hh, m5)}<span>Büro ${String(hh).padStart(2, '0')}:${String(m5).padStart(2, '0')}</span>`;
+  document.querySelectorAll('.clk').forEach(c => { if (c.innerHTML !== txt) c.innerHTML = txt; c.title = 'Uhrzeit im Büro: 1 Spielminute = 15 Büro-Minuten. Ab 18 Uhr wird es dunkel, um Mitternacht geht die Lampe an.'; }); $('clockPill').hidden = false;
   const x = m / 60, al = x < 18 ? 0 : x < 21 ? (x - 18) / 3 * .5 : x < 24 ? .5 + (x - 21) / 3 * .22 : .72;
   n.style.opacity = al.toFixed(3);
   const lamp = x >= 24; document.body.classList.toggle('lamp', lamp);
@@ -1284,7 +1297,7 @@ function startScreen() {
   setFirePill(0);
   const resumeLocal = saved && !saved.winner && !saved.online, resumeHost = saved && !saved.winner && saved.online && saved.code;
   $('app').innerHTML = `<div class="sheet startbox" style="margin:10px auto;max-height:none">
-    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 28</small></p>
+    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 29</small></p>
     <div class="modes">
       <button class="mode" id="mHost"><span class="ic">🌐</span><b>Online-Raum eröffnen</b><small>Du bist Gastgeber:in. Die anderen treten mit Code oder Link bei – jede:r am eigenen Handy oder Laptop.</small></button>
       <button class="mode" id="mJoin"><span class="ic">🔑</span><b>Online beitreten</b><small>Mit dem Raum-Code oder dem Einladungslink.</small></button>
@@ -1302,7 +1315,7 @@ function profileScreen(kind, err) {
   const pr = myProfile(); let av = pr.av || null;
   const code = roomFromUrl();
   $('app').innerHTML = `<div class="sheet" style="margin:10px auto;max-height:none">
-    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 28</small></h2>
+    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 29</small></h2>
     ${err ? `<p class="warnbox">${esc(err)}</p>` : ''}
     <div class="setup"><label>Dein Name und Bild</label>
       <div class="nm"><button type="button" class="avb" id="pAv" title="Bild wählen"></button><input id="pName" value="${esc(pr.name || '')}" placeholder="Name" maxlength="20" autocomplete="nickname"></div>
@@ -1545,7 +1558,7 @@ function onGuestData(d) {
   else if (d.t === 'fx') { const nm = String(d.name); if (!OWN(FXP, nm)) return; const a = sFx(nm, d.a); if (!a) return; fxQ = fxQ.then(() => playFx(nm, a)); }
   else if (d.t === 'chat') addChat(sMsg(d.m));
   else if (d.t === 'throw') { if (['fly', 'ball'].includes(d.kind)) playThrow(Math.max(-1, Math.floor(sNum(d.from))), Math.floor(sNum(d.to)), d.kind); }
-  else if (d.t === 'note' || d.t === 'noteack') { const m = d.m && typeof d.m === 'object' ? d.m : {}; const x = { ...sMsg(m), text: '', kind: m.kind === 'ball' ? 'ball' : 'fly', from: Math.max(-1, Math.floor(sNum(m.from))), d: sStrokes(m.d), toName: sStr(m.toName, 24) }; if (!x.d.length) return; if (d.t === 'note') gotNote(x); else sentNote(x); }
+  else if (d.t === 'note' || d.t === 'noteack' || d.t === 'notepub') { const m = d.m && typeof d.m === 'object' ? d.m : {}; const x = { ...sMsg(m), text: '', kind: m.kind === 'ball' ? 'ball' : 'fly', from: Math.max(-1, Math.floor(sNum(m.from))), d: sStrokes(m.d), toName: sStr(m.toName, 24) }; if (!x.d.length) return; if (d.t === 'note') gotNote(x); else if (d.t === 'noteack') sentNote(x); else pubNote(x); }
   else if (d.t === 'cake') playCake();
   else if (d.t === 'cakegone') playCakeGone();
   else if (d.t === 'cakewin') playCakeWin(sNum(d.pi));
