@@ -109,6 +109,7 @@ const SFX = {
   whoosh: snd(t => { noise(t, .7, 900, 1.2, .22, 'bandpass', 2600, .05); }),
   paper: snd(t => { for (let i = 0; i < 5; i++) noise(t + i * .05 + Math.random() * .03, .05, 3000 + Math.random() * 2000, 1, .25, 'highpass'); }),
   bonk: snd(t => { tone(t, 190, .22, 'sine', .3, 70); noise(t, .12, 2400, 1, .3, 'bandpass'); for (let i = 1; i < 5; i++) noise(t + .1 + i * .04, .04, 3500, 1, .15, 'highpass'); }),
+  chomp: snd(t => { [0, .17, .31, .52, .66].forEach((d, i) => { noise(t + d, .07, 1400 + Math.random() * 900, 1.4, .45, 'bandpass'); noise(t + d + .01, .05, 3600, 1, .18, 'highpass'); noise(t + d, .06, 300, 1, .25, 'lowpass'); }); tone(t + .85, 220, .35, 'sine', .08, 260); tone(t + .85, 330, .35, 'sine', .05, 390); }),
   cake: snd(t => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(t + i * .11, f, .18, 'triangle', .13)); }),
   scare: snd(t => { tone(t, 60, .5, 'sawtooth', .35, 40, 900); noise(t, .35, 1200, .6, .5, 'lowpass'); [880, 932, 1245].forEach(f => tone(t, f, .45, 'sawtooth', .07, f * 1.3, 5000)); }),
   chime: snd(t => { [0, .9, 1.8].forEach(d => { tone(t + d, 659, 1.4, 'sine', .14); tone(t + d, 1318, 1, 'sine', .04); }); }),
@@ -483,7 +484,7 @@ function scheduleCake() {
   cakeT = setTimeout(() => {
     if (S && S.phase === 'play' && !S.winner && (MODE === 'host' || MODE === 'local') && !S.cakeOn) {
       S.cakeOn = true; if (MODE === 'host') bcast({ t: 'cake' }); playCake();
-      setTimeout(() => { if (S && S.cakeOn) { S.cakeOn = false; const keys = Object.keys(WALKERS), who = keys[Math.floor(Math.random() * keys.length)]; if (MODE === 'host') bcast({ t: 'cakegone', who }); playCakeGone(who); } }, 30000);
+      setTimeout(() => { if (S && S.cakeOn) { S.cakeOn = false; const keys = Object.keys(WALKERS), who = keys[Math.floor(Math.random() * keys.length)]; if (MODE === 'host') bcast({ t: 'cakegone', who }); playCakeGone(who); } }, 75000);
     }
     if (S && !S.winner) scheduleCake();
   }, FASTM ? 999999 : 240000 + Math.random() * 360000);
@@ -494,9 +495,14 @@ function hostCakeClaim(pi) {
 }
 function playCake() {
   if (document.getElementById('cake')) return;
-  const d = document.createElement('button'); d.type = 'button'; d.id = 'cake'; d.innerHTML = '<span>🍰</span><b>Jemand hat Kuchen mitgebracht!</b><small>Schnell antippen!</small>';
+  // quietly appears somewhere on the table – no banner, no sound. Whoever notices it first gets it.
+  const d = document.createElement('button'); d.type = 'button'; d.id = 'cake'; d.title = 'Kuchen!'; d.setAttribute('aria-label', 'Kuchen'); d.textContent = '🍰';
+  const rx = Math.random() < .5 ? .26 + Math.random() * .12 : .62 + Math.random() * .12, ry = .3 + Math.random() * .45;
+  const place = () => { if (!d.isConnected) return clearInterval(iv); const f = document.querySelector('#app .felt') || document.querySelector('#app .mpiles'); if (!f) { d.style.display = 'none'; return; }
+    const r = f.getBoundingClientRect(); d.style.display = ''; d.style.left = (r.left + r.width * (f.classList.contains('felt') ? rx : .3 + rx * .5)) + 'px'; d.style.top = (r.top + r.height * (f.classList.contains('felt') ? ry : .55)) + 'px'; };
+  const iv = setInterval(place, 400);
   d.onclick = () => { if (MODE === 'guest') { if (NET.conn) NET.conn.send({ t: 'cake' }); } else hostCakeClaim(MODE === 'host' ? ME : (S ? S.turn : -1)); };
-  document.body.appendChild(d); SFX.cake();
+  document.body.appendChild(d); place();
 }
 function playCakeGone(who) { if (WALKERS[who] && !document.querySelector('.walker')) { playWalk(who, 98, 'steal'); setTimeout(() => { const c = $('cake'); if (c) c.remove(); SFX.pop(); toast(`🍰 Zu langsam – ${WALKERS[who].n} hat den Kuchen geklaut!`, 3200); }, 2300); } else { const c = $('cake'); if (c) c.remove(); toast('🍰 Zu langsam – Rainer hat den Kuchen gegessen.', 3000); } }
 function playCakeWin(pi) { const c = $('cake'); if (c) c.remove(); const q = VW && VW.players[pi]; SFX.chomp ? SFX.chomp() : SFX.pop(); toast(`🍰 ${q ? q.name : 'Jemand'} hat sich das Stück Kuchen geschnappt!`, 3200); }
@@ -1366,7 +1372,7 @@ function startScreen() {
   setFirePill(0);
   const resumeLocal = saved && !saved.winner && !saved.online, resumeHost = saved && !saved.winner && saved.online && saved.code;
   $('app').innerHTML = `<div class="sheet startbox" style="margin:10px auto;max-height:none">
-    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 32</small></p>
+    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 33</small></p>
     <div class="modes">
       <button class="mode" id="mHost"><span class="ic">🌐</span><b>Online-Raum eröffnen</b><small>Du bist Gastgeber:in. Die anderen treten mit Code oder Link bei – jede:r am eigenen Handy oder Laptop.</small></button>
       <button class="mode" id="mJoin"><span class="ic">🔑</span><b>Online beitreten</b><small>Mit dem Raum-Code oder dem Einladungslink.</small></button>
@@ -1384,7 +1390,7 @@ function profileScreen(kind, err) {
   const pr = myProfile(); let av = pr.av || null;
   const code = roomFromUrl();
   $('app').innerHTML = `<div class="sheet" style="margin:10px auto;max-height:none">
-    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 32</small></h2>
+    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 33</small></h2>
     ${err ? `<p class="warnbox">${esc(err)}</p>` : ''}
     <div class="setup"><label>Dein Name und Bild</label>
       <div class="nm"><button type="button" class="avb" id="pAv" title="Bild wählen"></button><input id="pName" value="${esc(pr.name || '')}" placeholder="Name" maxlength="20" autocomplete="nickname"></div>

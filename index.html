@@ -33,8 +33,8 @@ header h1 i{font-weight:400;color:var(--gold);font-variant:normal;font-size:.8em
 .pill{font-size:14px;color:var(--dim);border:1px solid rgba(243,239,230,.2);border-radius:99px;padding:4px 12px;white-space:nowrap}
 .wrap{max-width:1180px;margin:0 auto;padding:0 max(3vw,12px) 24px}
 .arena{position:relative;margin:0 auto;height:clamp(330px,54vh,600px);max-width:1180px}
-@media(min-width:701px){header{gap:8px;padding:8px max(2vw,12px)}header button{min-height:36px;padding:5px 12px;font-size:15px}header .pill{font-size:13px;padding:3px 10px}.arena{margin-top:30px}.arena>.toys{bottom:2%}
-.arena{height:clamp(250px,43vh,470px)}.arena .center{top:50%}.arena .stack{width:clamp(50px,6.4vw,84px)}}
+@media(min-width:701px){header{gap:8px;padding:8px max(2vw,12px)}header button{min-height:36px;padding:5px 12px;font-size:15px}header .pill{font-size:13px;padding:3px 10px}.arena{margin-top:30px}
+.arena{height:clamp(240px,40vh,440px)}.arena .center{top:56%}.me .hand .card{width:clamp(110px,min(17vw,26vh),215px)}.arena .center{top:50%}.arena .stack{width:clamp(50px,6.4vw,84px)}}
 .felt{position:absolute;inset:11% 9% 8%;border-radius:999px;background:radial-gradient(ellipse at 50% 42%,#7a2444 0,#3a0f20 70%,#250813 100%);box-shadow:inset 0 0 0 12px #c99a5c,inset 0 0 0 14px #7a5428,inset 0 0 60px rgba(0,0,0,.55),0 24px 50px rgba(0,0,0,.55)}
 .center{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);display:flex;gap:clamp(10px,2.4vw,26px);align-items:flex-end;justify-content:center;width:min(78%,640px);flex-wrap:wrap}
 .pile{text-align:center}.pile .lbl{font:italic 15px LM,serif;color:var(--dim);margin-top:4px}
@@ -306,7 +306,7 @@ body.chatdock #chatLog>:first-child{margin-top:auto}
 .stack.snaking{box-shadow:none!important;outline:2px dashed rgba(243,239,230,.35);outline-offset:-2px;border-radius:8px}.stack.snaking>*,.stack.snaking::before,.stack.snaking::after{visibility:hidden!important}
 .snake{position:fixed;left:0;top:0;border-radius:8px;box-shadow:0 8px 18px rgba(0,0,0,.55);pointer-events:none;will-change:transform}
 #app .stack{touch-action:none;cursor:grab}
-.arena>.toys{position:absolute;left:0;right:0;bottom:0;padding:0 1%;justify-content:space-between;pointer-events:none;z-index:3}.arena>.toys .toy{pointer-events:auto}
+.arena>.toys{position:absolute;inset:0;display:block;pointer-events:none;z-index:3}.arena>.toys .toy{position:absolute;pointer-events:auto;top:64%;transform:translate(-50%,-50%)}.arena>.toys .toy:first-child{left:19%}.arena>.toys .toy:last-child{left:81%}.arena>.toys .toy:hover{transform:translate(-50%,-50%) translateY(-3px) rotate(-4deg)}.arena>.toys .toy svg{width:clamp(38px,4.2vw,52px);height:auto}
 .toys{display:flex;gap:22px;align-items:flex-end;justify-content:center;flex-basis:100%}
 .toy{position:relative;min-height:0;min-width:0;padding:0;border:0;border-radius:0;background:none!important;line-height:0;transition:transform .2s cubic-bezier(.3,1.6,.5,1);-webkit-tap-highlight-color:transparent}
 .toy svg{width:52px;height:50px;display:block;filter:drop-shadow(0 5px 5px rgba(0,0,0,.45))}
@@ -381,9 +381,8 @@ body.lamp #lampbox{opacity:1}
 .clk:empty{display:none}.clk{display:inline-flex;align-items:center;gap:5px}.clki{width:16px;height:16px;flex:none}
 .mpiles{position:relative}.mclock{position:absolute;right:10px;top:-11px;font:600 12px LM,serif;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:99px;color:var(--chalk)}
 @media (max-width:700px){#clockPill{display:none!important}}
-#cake{position:fixed;left:50%;top:46%;z-index:250;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;padding:14px 20px;border-radius:22px;background:rgba(30,12,20,.88);border:2px solid var(--gold);box-shadow:0 0 0 6px rgba(242,201,76,.2),0 18px 40px rgba(0,0,0,.6);animation:cakein .5s cubic-bezier(.3,1.6,.5,1)}
-#cake span{font-size:72px;line-height:1;animation:cakewob .9s ease-in-out infinite}#cake b{font-size:18px}#cake small{color:var(--gold)}
-@keyframes cakein{from{transform:translate(-50%,-50%) scale(.2) rotate(-20deg)}}@keyframes cakewob{50%{transform:rotate(8deg) scale(1.08)}}
+#cake{position:fixed;z-index:60;transform:translate(-50%,-50%);font-size:clamp(24px,2.6vw,34px);line-height:1;padding:2px;min-height:0;min-width:0;border:0;background:none!important;filter:drop-shadow(0 3px 4px rgba(0,0,0,.55));animation:cakein .8s ease-out,cakewob 5s ease-in-out 1s infinite;cursor:pointer}
+@keyframes cakein{from{opacity:0;transform:translate(-50%,-50%) scale(.4)}}@keyframes cakewob{0%,90%,100%{transform:translate(-50%,-50%)}94%{transform:translate(-50%,-50%) rotate(-10deg)}97%{transform:translate(-50%,-50%) rotate(8deg)}}
 .cakeb{position:absolute;top:-6px;right:2px;font-size:16px;background:rgba(0,0,0,.55);border-radius:99px;padding:1px 6px;z-index:2;pointer-events:none}
 .seat.chip{position:relative}
 #chatForm{position:relative}#chatForm #toBtn{min-width:40px;padding:4px 6px;font-size:18px}
@@ -471,7 +470,7 @@ body.shake #app,body.shake #chat{animation:shake .45s linear}@keyframes shake{20
 .aw .ic{font-size:28px}.aw .av{width:40px;flex:none}.aw small{display:block;color:var(--dim);font-size:12px}
 .endbtns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
 </style>
-<script src="boot.js?v=32"></script>
+<script src="boot.js?v=33"></script>
 </head>
 <body>
 <header>
@@ -488,7 +487,7 @@ body.shake #app,body.shake #chat{animation:shake .45s linear}@keyframes shake{20
 <div id="toasts"></div>
 <div id="chat" hidden><div class="chhead">💬 Chat am Tisch <button id="chatX" title="Chat kleiner/größer">✕</button></div><div id="spectList" hidden></div><div id="chatLog"></div><div class="rbar" id="rbarChat"></div><form id="chatForm"><button type="button" id="toBtn" title="Privaten Zettel zeichnen und werfen">✉️</button><input id="chatIn" maxlength="240" placeholder="Nachricht an alle …" autocomplete="off" enterkeyhint="send"><button class="pri" id="sendAll">Senden</button></form></div>
 <div id="night"></div><div id="lampbox" aria-hidden="true"><svg viewBox="0 0 120 150"><path d="M20 146h70" stroke="#3a2a1a" stroke-width="8" stroke-linecap="round"/><path d="M52 142 40 70 86 34" fill="none" stroke="#4a3a28" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="70" r="6" fill="#5a4630"/><path d="M70 20l38 22-16 20-34-26z" fill="#1d5a3a" stroke="#0f3a24" stroke-width="3" stroke-linejoin="round"/><ellipse cx="99" cy="54" rx="7" ry="4" fill="#ffe9a8" transform="rotate(38 99 54)"/></svg></div><div id="veil" class="veil" hidden><div class="sheet" id="sheet"></div></div>
-<script src="app.js?v=32"></script>
+<script src="app.js?v=33"></script>
 
 </body>
 </html>
