@@ -409,7 +409,37 @@ setInterval(() => {
   });
 }, 600);
 /* ---------- toys: coffee, alarm clock, chefs walking by ---------- */
-const WALKERS = { w1: ['Ich schau nur mal kurz rein …', 'Danach mache ich einen Mittagsschlaf.', 'Na, wie läuft die Diss?'], w2: ['Hier fehlt noch \\cite{mein Buch}!', 'Habt ihr kurz 5 Minuten?', 'Rot ist eine sehr schöne Farbe.'], w3: ['Ich schau ganz genau hin. 👀', 'Was habt ihr denn heute schon aufgeschrieben?', 'Interessant …'], w4: ['Na, wieder fleißig?', 'Ich hab da mal eine kurze Frage …', 'Wo ist eigentlich mein Kaffee?'], w5: ['Das Papier ist schon wieder alle!', 'Wer hat den Drucker kaputt gemacht?', 'Die Formulare bitte bis gestern!'] };
+const WALKERS = {
+  w1: { n: 'Rainer', chef: 1, l: ['Ich schau nur mal kurz rein …', 'Danach mache ich einen Mittagsschlaf.', 'Na, wie läuft die Diss?', 'Hier fehlt noch \\cite{mein Buch}!', 'Steht doch alles im Buch.'] },
+  w2: { n: 'Magnus', chef: 1, l: ['Habt ihr kurz 5 Minuten?', 'Rot ist eine sehr schöne Farbe.', 'Ich sehe was, was du nicht geschrieben hast.', 'Version 17 ist fast gut.'] },
+  w3: { n: 'Norbert', chef: 1, l: ['Ich schau ganz genau hin. 👀', 'Was habt ihr denn heute schon aufgeschrieben?', 'Interessant …', 'Klopf, klopf.'] },
+  w4: { n: 'Matheo', chef: 1, l: ['Na, wieder fleißig?', 'Ich hab da mal eine kurze Frage …', 'Wo ist eigentlich mein Kaffee?'] },
+  w5: { n: 'Hanni', chef: 1, l: ['Das Papier ist schon wieder alle!', 'Wer hat den Drucker kaputt gemacht?', 'Die Formulare bitte bis gestern!'] },
+  w6: { n: 'Nanni', l: ['Ich geh kurz bouldern.', 'Normale Spannbäume sind auch nur Bäume.', 'Wer kommt mit in die Mensa?'] },
+  w7: { n: 'Rico', l: ['Bin im Meeting!', 'Ich hab da einen Plan …', 'Schach. Ich meine: matt.'] },
+  w8: { n: 'Leon', l: ['Hab ein Paper gelesen. Gründlich.', 'Ich bin 100 % Pirat!', 'Spieltheorie sagt: Lügen lohnt sich.'] },
+  w9: { n: 'Hugo', l: ['Ich bin krank. Wirklich. Ehrlich.', 'Wer spielt ’ne Runde Dudo?', 'def tangles(G, k): …'] },
+  w10: { n: 'Mateo', l: ['Hola, soy profesional.', 'Ich bin gleich auf Dienstreise.', '„Perro pequeño“ heißt …?!'] },
+  w11: { n: 'Simon', l: ['Der Doktorhut passt schon mal.', 'Was machen Piraten mit π? Pi-raten!', 'Hätte ein Calzo sein können.'] },
+  w12: { n: 'Mona', l: ['Kids Dinner heute?', 'Psst … habt ihr das gehört?', 'Wer hat meinen Tee getrunken?'] },
+  w13: { n: 'Finn', l: ['Hat jemand meinen Kaffee gesehen?', 'Mensa in 5?', 'Ich muss nur noch kurz was beweisen.'] },
+  w14: { n: 'Jasper', l: ['Ich hab mal die KI gefragt.', 'Ich nehm die kürzere Schlange.', 'WOR KI HARDER'] },
+  w15: { n: 'Jesus', l: ['Ich hab schon wieder ein Paper.', 'Big brain move.', 'Hab’s mir im Kopf schon bewiesen.'] },
+  w16: { n: 'Clemens', l: ['Hmm. Stimmt sogar.', 'Ich prüf das mal kurz.', 'Wer hat den Beweis geschrieben?'] },
+  w17: { n: 'Isa', l: ['Unbefristet. Ich hab Zeit.', 'Tiefenentspannt.', 'Eure Regeln, nicht meine.'] },
+  w18: { n: 'Matteo', l: ['*raschel*', 'Zusammenhängend, kreisfrei.', 'Ich wachse noch.'] }
+};
+const KL = {
+  run: ['Bin zu spät zum Talk!', 'Die Mensa macht gleich zu!', 'Der Drucker brennt!', 'Deadline in 5 Minuten!'],
+  phone: ['Ja … ja … nein … ja.', 'Ich bin gerade im Büro, ja!', 'Kann ich zurückrufen?', 'Nein, die Diss ist noch nicht fertig, Mama.'],
+  coffee: ['Erstmal Kaffee.', 'Das ist schon der fünfte heute.', 'Kaffee ist auch eine Methode.'],
+  sneak: ['Psst … 🤫', 'Ich bin gar nicht da.', 'Nur kurz gucken …'],
+  wave: ['Hallo zusammen! 👋', 'Na, ihr? 👋', 'Schönen Feierabend! 👋'],
+  chase: ['Die KI will mit mir reden!', 'Ich hab sie nur was gefragt!', 'Hilfeee!'],
+  group: ['Mensa!', 'Kickern?', 'Kaffeeküche, jetzt!', 'Wer kommt mit?']
+};
+const WLINE = (who, li, k) => li === 99 ? 'Ihr seid ja noch da?!' : li === 98 ? 'Oh, Kuchen! 😋' : KL[k] ? KL[k][li % KL[k].length] : (WALKERS[who].l[li % WALKERS[who].l.length] || '');
+const WKINDS = ['walk', 'pair', 'peek', 'nap', 'stack', 'tree', 'steal', 'run', 'phone', 'coffee', 'sneak', 'wave', 'chase', 'group'];
 let TIMER = null;
 const toysHtml = () => MODE === 'local' && !S ? '' : `<button type="button" class="toy" data-toy="coffee" title="Kaffee trinken" aria-label="Kaffee trinken"><svg class="mug" viewBox="0 0 56 52"><ellipse cx="26" cy="45" rx="22" ry="5" fill="#e9e2d2" stroke="#b9ab8e" stroke-width="1.2"/><path d="M38 21c9-1 10 13 0 13" fill="none" stroke="#b9ab8e" stroke-width="6.5" stroke-linecap="round"/><path d="M38 21c9-1 10 13 0 13" fill="none" stroke="#fffdf7" stroke-width="3.8" stroke-linecap="round"/><path d="M11 16h30v17a9 9 0 0 1-9 9H20a9 9 0 0 1-9-9z" fill="#fffdf7" stroke="#b9ab8e" stroke-width="1.4"/><path d="M13 18h3v15a7 7 0 0 0 3 5.6" fill="none" stroke="#fff" stroke-width="2" opacity=".9"/><ellipse cx="26" cy="16" rx="15" ry="3.6" fill="#5b3418" stroke="#b9ab8e" stroke-width="1.4"/><ellipse cx="23" cy="15.4" rx="5" ry="1.1" fill="#8a5a33" opacity=".7"/><text x="26" y="33" text-anchor="middle" font-family="LM,serif" font-size="12" font-weight="700" fill="#c99a5c">∀</text></svg><span class="steam"><i></i><i></i><i></i></span></button><button type="button" class="toy tbtn" data-toy="timer" title="1-Minuten-Wecker für die Person am Zug" aria-label="Wecker stellen"><svg class="clock" viewBox="0 0 56 56"><path d="M8 17a9 9 0 0 1 13-11z" fill="#c8102e" stroke="#7a0a1c" stroke-width="1.4"/><path d="M48 17a9 9 0 0 0-13-11z" fill="#c8102e" stroke="#7a0a1c" stroke-width="1.4"/><path d="M15 9l6 4M41 9l-6 4" stroke="#7a0a1c" stroke-width="1.6"/><path d="M28 6v4" stroke="#7a0a1c" stroke-width="2.4" stroke-linecap="round"/><path d="M16 46l-4 6M40 46l4 6" stroke="#5a0816" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="30" r="18" fill="#c8102e" stroke="#7a0a1c" stroke-width="1.4"/><circle cx="28" cy="30" r="14" fill="#fffdf7" stroke="#e7d9bd" stroke-width="1"/><g stroke="#22180a" stroke-width="1.4" stroke-linecap="round"><path d="M28 18.5v2.4M39.5 30h-2.4M28 41.5v-2.4M16.5 30h2.4"/></g><path d="M28 30l-5-5" stroke="#22180a" stroke-width="2" stroke-linecap="round"/><path class="hand" d="M28 31.5V19.5" stroke="#c8102e" stroke-width="1.4" stroke-linecap="round"/><circle cx="28" cy="30" r="1.8" fill="#22180a"/><ellipse cx="21" cy="21" rx="4" ry="2" fill="#fff" opacity=".5" transform="rotate(-35 21 21)"/></svg><span class="tleft"></span></button>`;
 function toyClick(kind) {
@@ -453,7 +483,7 @@ function scheduleCake() {
   cakeT = setTimeout(() => {
     if (S && S.phase === 'play' && !S.winner && (MODE === 'host' || MODE === 'local') && !S.cakeOn) {
       S.cakeOn = true; if (MODE === 'host') bcast({ t: 'cake' }); playCake();
-      setTimeout(() => { if (S && S.cakeOn) { S.cakeOn = false; if (MODE === 'host') bcast({ t: 'cakegone' }); playCakeGone(); } }, 30000);
+      setTimeout(() => { if (S && S.cakeOn) { S.cakeOn = false; const keys = Object.keys(WALKERS), who = keys[Math.floor(Math.random() * keys.length)]; if (MODE === 'host') bcast({ t: 'cakegone', who }); playCakeGone(who); } }, 30000);
     }
     if (S && !S.winner) scheduleCake();
   }, FASTM ? 999999 : 240000 + Math.random() * 360000);
@@ -468,7 +498,7 @@ function playCake() {
   d.onclick = () => { if (MODE === 'guest') { if (NET.conn) NET.conn.send({ t: 'cake' }); } else hostCakeClaim(MODE === 'host' ? ME : (S ? S.turn : -1)); };
   document.body.appendChild(d); SFX.cake();
 }
-function playCakeGone() { const c = $('cake'); if (c) c.remove(); toast('🍰 Zu langsam – Rainer hat den Kuchen gegessen.', 3000); }
+function playCakeGone(who) { if (WALKERS[who] && !document.querySelector('.walker')) { playWalk(who, 98, 'steal'); setTimeout(() => { const c = $('cake'); if (c) c.remove(); SFX.pop(); toast(`🍰 Zu langsam – ${WALKERS[who].n} hat den Kuchen geklaut!`, 3200); }, 2300); } else { const c = $('cake'); if (c) c.remove(); toast('🍰 Zu langsam – Rainer hat den Kuchen gegessen.', 3000); } }
 function playCakeWin(pi) { const c = $('cake'); if (c) c.remove(); const q = VW && VW.players[pi]; SFX.chomp ? SFX.chomp() : SFX.pop(); toast(`🍰 ${q ? q.name : 'Jemand'} hat sich das Stück Kuchen geschnappt!`, 3200); }
 /* paper plane & paper ball */
 const PLANE = '<svg viewBox="0 0 24 24" class="pp"><path d="M2 11.5 22 3l-6.5 18-3.8-7.2z" fill="#fff" stroke="#9a8a70" stroke-width=".9" stroke-linejoin="round"/><path d="M22 3 11.7 13.8l.9 6.6" fill="none" stroke="#9a8a70" stroke-width=".9"/></svg>';
@@ -614,24 +644,62 @@ function updNight() {
 }
 setInterval(updNight, 1000);
 let walkT = null;
+const officeHour = () => { const el = gameEl(); return el === null ? 0 : (DAYSTART + el / 60000 * CLOCKSPEED) / 60; };
+function pickWalk() {
+  const keys = Object.keys(WALKERS), rnd = arr => arr[Math.floor(Math.random() * arr.length)], chefs = keys.filter(k => WALKERS[k].chef), phds = keys.filter(k => !WALKERS[k].chef);
+  const W = [['walk', 24], ['pair', 9], ['peek', 7], ['nap', 6], ['stack', 6], ['tree', 5], ['run', 8], ['phone', 7], ['coffee', 6], ['sneak', 6], ['wave', 6], ['chase', 5], ['group', 5]];
+  let r = Math.random() * W.reduce((s, x) => s + x[1], 0), k = 'walk'; for (const [n, w] of W) { if ((r -= w) < 0) { k = n; break; } }
+  const who = k === 'nap' ? 'w1' : k === 'stack' ? 'w5' : k === 'tree' ? 'w18' : k === 'peek' ? (Math.random() < .5 ? 'w3' : rnd(chefs)) : k === 'sneak' ? rnd(chefs)
+    : k === 'chase' ? (Math.random() < .6 ? 'w14' : rnd(phds)) : (k === 'run' || k === 'group') ? rnd(phds) : rnd(keys);
+  const lineOf = w => KL[k] ? Math.floor(Math.random() * KL[k].length) : (WALKERS[w].chef && k === 'walk' && officeHour() >= 21 && Math.random() < .5) ? 99 : Math.floor(Math.random() * WALKERS[w].l.length);
+  const other = pool => { let x; do { x = rnd(pool); } while (x === who); return x; };
+  const who2 = k === 'pair' ? other(keys) : k === 'group' ? other(phds) : null;
+  let who3 = null; if (k === 'group') { do { who3 = rnd(phds); } while (who3 === who || who3 === who2); }
+  return { who, li: lineOf(who), k, who2, li2: who2 ? (k === 'pair' ? Math.floor(Math.random() * WALKERS[who2].l.length) : 0) : 0, who3 };
+}
 function scheduleWalk(first) {
   clearTimeout(walkT);
   walkT = setTimeout(() => {
-    if (S && S.phase === 'play' && !S.winner && (MODE === 'host' || MODE === 'local')) {
-      const keys = Object.keys(WALKERS), who = keys[Math.floor(Math.random() * keys.length)], li = Math.floor(Math.random() * WALKERS[who].length);
-      if (MODE === 'host') bcast({ t: 'walk', who, li }); playWalk(who, li);
-    }
+    if (S && S.phase === 'play' && !S.winner && (MODE === 'host' || MODE === 'local')) { const w = pickWalk(); if (MODE === 'host') bcast({ t: 'walk', ...w }); playWalk(w.who, w.li, w.k, w.who2, w.li2, w.who3); }
     if (S && !S.winner) scheduleWalk(false);
   }, FASTM ? 999999 : (first ? 70000 + Math.random() * 60000 : 120000 + Math.random() * 180000));
 }
-function playWalk(who, li) {
-  if (!WALKERS[who] || document.getElementById('walker')) return;
-  const line = WALKERS[who][li % WALKERS[who].length] || '';
-  const d = document.createElement('div'); d.id = 'walker';
-  d.innerHTML = `<div class="wb">${esc(line)}</div><img src="img/walk/${who}.png" alt="">`;
-  const rightEdge = (document.body.classList.contains('chatdock') && !document.body.classList.contains('chatoff') && !isMob()) ? 330 : 0;
-  d.style.setProperty('--wend', (innerWidth - rightEdge + 40) + 'px');
-  document.body.appendChild(d); SFX.steps(); setTimeout(() => d.remove(), 8200);
+function walkerEl(who, li, cls, dur, k) {
+  const d = document.createElement('div'); d.className = 'walker ' + cls; d.dataset.who = who;
+  d.innerHTML = `<div class="wb">${esc(WLINE(who, li, k))}</div><span class="wf"><img src="img/walk/${who}.png" alt=""></span>`;
+  const rightEdge = (document.body.classList.contains('chatdock') && !document.body.classList.contains('chatoff') && !isMob()) ? ($('chat').getBoundingClientRect().width + 10) : 0;
+  d.style.setProperty('--wend', (innerWidth - rightEdge + 40) + 'px'); d.style.setProperty('--dur', dur + 's');
+  document.body.appendChild(d); setTimeout(() => d.remove(), dur * 1000 + 1900); return d;
+}
+// tap a walker: they either say something else or get startled and turn around (only on your own screen)
+const STARTLE = ['Huch! 😳', 'Ich hab nix gesehen!', 'Oh – ihr seid ja auch da!', 'Ich war gar nicht hier.', 'Nicht kitzeln!'];
+document.addEventListener('click', e => {
+  const f = e.target.closest('.walker .wf'); if (!f) return;
+  const d = f.closest('.walker'), who = d.dataset.who, wb = d.querySelector('.wb'); if (!WALKERS[who] || !wb) return;
+  if (d._tapT && Date.now() - d._tapT < 700) return; d._tapT = Date.now();
+  const startle = Math.random() < .5;
+  if (startle) { d.classList.remove('startle'); void d.offsetWidth; d.classList.add('startle'); SFX.shock(); wb.textContent = STARTLE[Math.floor(Math.random() * STARTLE.length)]; }
+  else { const ls = WALKERS[who].l, cur = wb.textContent; let t = cur; for (let i = 0; i < 6 && t === cur; i++) t = ls[Math.floor(Math.random() * ls.length)]; wb.textContent = t; SFX.pop(); }
+  wb.style.animation = 'none'; wb.style.opacity = '1'; wb.style.transform = 'none';
+  clearTimeout(d._hideT); d._hideT = setTimeout(() => { wb.style.transition = 'opacity .4s'; wb.style.opacity = '0'; }, 2600);
+});
+function playWalk(who, li, k, who2, li2, who3) {
+  if (!WALKERS[who] || document.querySelector('.walker')) return;
+  k = WKINDS.includes(k) ? k : 'walk';
+  SFX.steps();
+  if (k === 'run' || k === 'chase') { const d = walkerEl(who, li, 'k-walk k-run', k === 'chase' ? 4.6 : 3.6, k); if (k === 'chase') { const r = walkerEl(who, 0, 'k-walk k-run k-robot', 4.6, k); r.querySelector('.wf').innerHTML = '<span class="robot">🤖</span>'; r.querySelector('.wb').remove(); r.style.animationDelay = '.55s'; r.style.opacity = '0'; setTimeout(() => { r.style.opacity = '1'; }, 560); } return; }
+  if (k === 'phone' || k === 'coffee') { const d = walkerEl(who, li, 'k-walk k-prop', 8, k); d.insertAdjacentHTML('beforeend', `<span class="prop ${k}">${k === 'phone' ? '📱' : '☕'}</span>`); return; }
+  if (k === 'sneak') { walkerEl(who, li, 'k-walk k-sneak', 11, k); return; }
+  if (k === 'wave') { const d = walkerEl(who, li, 'k-nap k-wave', 9, k); d.insertAdjacentHTML('beforeend', '<span class="hand">👋</span>'); return; }
+  if (k === 'group') { [who, who2, who3].forEach((w, i) => { if (!WALKERS[w]) return; const d = walkerEl(w, li, 'k-walk', 9.5, k); d.style.animationDelay = (i * 1.15) + 's'; d.style.transform = 'translateX(-240px)'; const b = d.querySelector('.wb'); if (i !== 1) b.remove(); else b.style.animationDelay = '1.15s'; }); return; }
+  if (k === 'walk' || k === 'steal') walkerEl(who, li, 'k-walk', 8);
+  else if (k === 'pair') { walkerEl(who, li, 'k-walk', 9); if (WALKERS[who2]) { const b = walkerEl(who2, li2, 'k-back k-hi', 9); b.querySelector('.wb').style.animationDelay = '1.1s'; } }
+  else if (k === 'peek') { const d = walkerEl(who, li, 'k-peek', 5.5); d.insertAdjacentHTML('beforeend', '<span class="mag">🔍</span>'); }
+  else if (k === 'stack') { const d = walkerEl(who, li, 'k-walk k-stack', 9); d.insertAdjacentHTML('beforeend', '<span class="papers"><i></i><i></i><i></i><i></i><i></i><i></i></span>'); }
+  else if (k === 'tree') { const d = walkerEl(who, li, 'k-walk k-tree', 14); let n = 0; const iv = setInterval(() => { if (!d.isConnected || ++n > 22) return clearInterval(iv); const r = d.querySelector('img').getBoundingClientRect(), lf = document.createElement('span'); lf.className = 'leaf'; lf.textContent = Math.random() < .5 ? '🍃' : '🍂'; lf.style.left = (r.left + r.width * (.3 + Math.random() * .4)) + 'px'; lf.style.top = (r.top + 20) + 'px'; document.body.appendChild(lf); setTimeout(() => lf.remove(), 2600); }, 600); }
+  else if (k === 'nap') { const d = walkerEl(who, li, 'k-nap', 12), wb = d.querySelector('.wb');
+    setTimeout(() => { d.classList.add('sleep'); wb.textContent = 'Zzz … 💤'; }, 2600);
+    setTimeout(() => { d.classList.remove('sleep'); wb.textContent = 'Oh! Bin gar nicht eingeschlafen.'; }, 8200); }
 }
 function turnPop() {
   const t = document.createElement('div'); t.id = 'turnpop'; t.innerHTML = '<div>Du bist dran!</div>'; document.body.appendChild(t); setTimeout(() => t.remove(), 1900);
@@ -1028,10 +1096,10 @@ function render() {
       <div class="pile"><div class="stack deep" id="pDraw">${V.draw ? `<img src="${BACK}" alt="">` : '<div class="empty"></div>'}<span class="n">${V.draw}</span></div><div class="lbl">Stapel</div></div>
       <div class="pile"><div class="stack deep" id="pDiss">${V.thesis ? `<img src="${BACK}" alt="">` : '<div class="empty"></div>'}<span class="n">${V.thesis}</span></div><div class="lbl">Diss</div></div>
       <div class="pile"><div class="stack" id="pAbl">${V.discard ? `<img src="${BACK}" alt="" style="transform:rotate(8deg)">` : '<div class="empty"></div>'}<span class="n">${V.discard}</span></div><div class="lbl">Ablage</div></div>
-      <div class="toys">${toysHtml()}</div>
       <div class="ledger"><h3 class="chalk">Ziel der Diss: <span class="sum" style="font-size:inherit">${V.target}</span></h3>${MODE !== 'local' && V.phase === 'play' && !myTurn ? `<div class="sum" style="color:var(--dim)">${esc(tp.name)} ist am Zug …</div>` : ''}${MODE === 'guest' && me < 0 ? '<div class="sum">👀 Du schaust zu – oben über 💬 kannst du mitchatten.</div>' : ''}</div>
       ${V.house ? `<div class="house">∞ Unbefristete Stelle: ${esc(V.house)}</div>` : ''}
     </div>
+    <div class="toys">${toysHtml()}</div>
   </section>
   ${showMe ? `<section class="me ${myTurn && MODE !== 'local' ? 'myturn' : ''}">
     <div><div class="who" id="meWho" style="text-align:center">${myTurn ? 'Du bist dran,' : 'Du bist'} <b>${esc(mine.name)}</b> ${Array.from({ length: mine.abm }, () => '<span class="abm" style="display:inline-block">!</span>').join('')} · <button id="btnRole" style="min-height:36px;padding:4px 12px">Meine Rolle</button></div>
@@ -1298,7 +1366,7 @@ function startScreen() {
   setFirePill(0);
   const resumeLocal = saved && !saved.winner && !saved.online, resumeHost = saved && !saved.winner && saved.online && saved.code;
   $('app').innerHTML = `<div class="sheet startbox" style="margin:10px auto;max-height:none">
-    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 31</small></p>
+    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 32</small></p>
     <div class="modes">
       <button class="mode" id="mHost"><span class="ic">🌐</span><b>Online-Raum eröffnen</b><small>Du bist Gastgeber:in. Die anderen treten mit Code oder Link bei – jede:r am eigenen Handy oder Laptop.</small></button>
       <button class="mode" id="mJoin"><span class="ic">🔑</span><b>Online beitreten</b><small>Mit dem Raum-Code oder dem Einladungslink.</small></button>
@@ -1316,7 +1384,7 @@ function profileScreen(kind, err) {
   const pr = myProfile(); let av = pr.av || null;
   const code = roomFromUrl();
   $('app').innerHTML = `<div class="sheet" style="margin:10px auto;max-height:none">
-    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 31</small></h2>
+    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 32</small></h2>
     ${err ? `<p class="warnbox">${esc(err)}</p>` : ''}
     <div class="setup"><label>Dein Name und Bild</label>
       <div class="nm"><button type="button" class="avb" id="pAv" title="Bild wählen"></button><input id="pName" value="${esc(pr.name || '')}" placeholder="Name" maxlength="20" autocomplete="nickname"></div>
@@ -1561,12 +1629,12 @@ function onGuestData(d) {
   else if (d.t === 'throw') { if (['fly', 'ball'].includes(d.kind)) playThrow(Math.max(-1, Math.floor(sNum(d.from))), Math.floor(sNum(d.to)), d.kind); }
   else if (d.t === 'note' || d.t === 'noteack' || d.t === 'notepub') { const m = d.m && typeof d.m === 'object' ? d.m : {}; const x = { ...sMsg(m), text: '', kind: m.kind === 'ball' ? 'ball' : 'fly', from: Math.max(-1, Math.floor(sNum(m.from))), d: sStrokes(m.d), toName: sStr(m.toName, 24) }; if (!x.d.length) return; if (d.t === 'note') gotNote(x); else if (d.t === 'noteack') sentNote(x); else pubNote(x); }
   else if (d.t === 'cake') playCake();
-  else if (d.t === 'cakegone') playCakeGone();
+  else if (d.t === 'cakegone') playCakeGone(OWN(WALKERS, d.who) ? d.who : null);
   else if (d.t === 'cakewin') playCakeWin(sNum(d.pi));
   else if (d.t === 'coffee') playCoffee(sNum(d.pi));
   else if (d.t === 'timer') playTimer(Math.max(0, Math.min(60000, sNum(d.ms))), sNum(d.pi));
   else if (d.t === 'alarm') playAlarm(sNum(d.pi));
-  else if (d.t === 'walk') { if (OWN(WALKERS, d.who)) playWalk(d.who, sNum(d.li)); }
+  else if (d.t === 'walk') { if (OWN(WALKERS, d.who)) playWalk(d.who, Math.max(0, Math.floor(sNum(d.li))), WKINDS.includes(d.k) ? d.k : 'walk', OWN(WALKERS, d.who2) ? d.who2 : null, Math.max(0, Math.floor(sNum(d.li2))), OWN(WALKERS, d.who3) ? d.who3 : null); }
   else if (d.t === 'react') { const pi = sNum(d.pi), i = sNum(d.i); if (VW && VW.players[pi] && i >= 0 && i < EMOTES.length) playReact(pi, i); }
   else if (d.t === 'chathist') { $('chatLog').innerHTML = ''; (Array.isArray(d.list) ? d.list : []).slice(-60).forEach(m => addChat(sMsg(m), true)); }
   else if (d.t === 'end') { const X = sEnd(d.S); fxQ = fxQ.then(() => endScreen(X)); }
@@ -1608,7 +1676,7 @@ $('btnRules').onclick = () => localInfo('Kurzregeln', `<p style="color:var(--cha
   <p>Im Zug machst du genau eines: <b>eine Diss-Karte verdeckt in die Diss schreiben</b> und ansagen, was sie ist (lügen erlaubt) – oder <b>eine Aktionskarte ausspielen</b>. Danach ziehst du auf 3 Karten nach.</p>
   <p>Wer 3 Abmahnungen hat (bei 3 Spieler:innen: 4), ist gefeuert. Promovierende dürfen zu Beginn ihres Zuges die Rolle zeigen und einreichen.</p>
   <p>Die Promovierenden gewinnen, wenn die eingereichte Diss das Ziel erreicht oder alle Betrüger:innen gefeuert sind. Die Betrüger:innen gewinnen, wenn die Diss beim Einreichen zu kurz ist, sie nicht mehr in der Unterzahl sind oder der Nachziehstapel leer ist.</p>`, 'Alles klar');
-if (USE_BC && (QS.has('dbg') || location.hash === '#dbg') || location.protocol === 'file:' && location.hash === '#dbg') window.__G = { get S() { return S; }, get VW() { return VW; }, get MODE() { return MODE; }, get NET() { return NET; }, playFx, endScreen, render, playWalk, playAlarm, playCoffee, playTimer, playThrow, gotNote, playCake, nightAdd: ms => { NIGHTADD = ms; updNight(); } };
+if (USE_BC && (QS.has('dbg') || location.hash === '#dbg') || location.protocol === 'file:' && location.hash === '#dbg') window.__G = { get S() { return S; }, get VW() { return VW; }, get MODE() { return MODE; }, get NET() { return NET; }, playFx, endScreen, render, playWalk, pickWalk, playAlarm, playCoffee, playTimer, playThrow, gotNote, playCake, nightAdd: ms => { NIGHTADD = ms; updNight(); } };
 if (window.top !== window.self && /github\.io$/.test(location.hostname)) { try { window.top.location = location.href; } catch (e) { document.body.innerHTML = '<p style="padding:20px">Bitte direkt öffnen: ' + esc(location.href) + '</p>'; return; } }
 (() => {
   const room = roomFromUrl(); let saved = null; try { saved = JSON.parse(localStorage.getItem('dip-save')); } catch (e) {}
