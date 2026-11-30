@@ -34,7 +34,7 @@ header h1 i{font-weight:400;color:var(--gold);font-variant:normal;font-size:.8em
 .wrap{max-width:1180px;margin:0 auto;padding:0 max(3vw,12px) 24px}
 .arena{position:relative;margin:0 auto;height:clamp(330px,54vh,600px);max-width:1180px}
 @media(min-width:701px){header{gap:8px;padding:8px max(2vw,12px)}header button{min-height:36px;padding:5px 12px;font-size:15px}header .pill{font-size:13px;padding:3px 10px}.arena{margin-top:30px}
-.arena{height:clamp(240px,40vh,440px)}.arena .center{top:56%}.me .hand .card{width:clamp(110px,min(17vw,26vh),215px)}.arena .center{top:50%}.arena .stack{width:clamp(50px,6.4vw,84px)}}
+.arena{height:clamp(240px,40vh,440px)}.arena{margin-bottom:58px}.seat.self .mini{display:none}.seat.self b::after{content:' (du)';font-weight:400;color:var(--dim)}.seat.self{z-index:4}.arena .seat{z-index:5}.arena .center{top:56%}.me .hand .card{width:clamp(110px,min(17vw,26vh),215px)}.arena .center{top:50%}.arena .stack{width:clamp(50px,6.4vw,84px)}}
 .felt{position:absolute;inset:11% 9% 8%;border-radius:999px;background:radial-gradient(ellipse at 50% 42%,#7a2444 0,#3a0f20 70%,#250813 100%);box-shadow:inset 0 0 0 12px #c99a5c,inset 0 0 0 14px #7a5428,inset 0 0 60px rgba(0,0,0,.55),0 24px 50px rgba(0,0,0,.55)}
 .center{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);display:flex;gap:clamp(10px,2.4vw,26px);align-items:flex-end;justify-content:center;width:min(78%,640px);flex-wrap:wrap}
 .pile{text-align:center}.pile .lbl{font:italic 15px LM,serif;color:var(--dim);margin-top:4px}
@@ -470,7 +470,7 @@ body.shake #app,body.shake #chat{animation:shake .45s linear}@keyframes shake{20
 .aw .ic{font-size:28px}.aw .av{width:40px;flex:none}.aw small{display:block;color:var(--dim);font-size:12px}
 .endbtns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
 </style>
-<script src="boot.js?v=33"></script>
+<script src="boot.js?v=34"></script>
 </head>
 <body>
 <header>
@@ -487,7 +487,7 @@ body.shake #app,body.shake #chat{animation:shake .45s linear}@keyframes shake{20
 <div id="toasts"></div>
 <div id="chat" hidden><div class="chhead">💬 Chat am Tisch <button id="chatX" title="Chat kleiner/größer">✕</button></div><div id="spectList" hidden></div><div id="chatLog"></div><div class="rbar" id="rbarChat"></div><form id="chatForm"><button type="button" id="toBtn" title="Privaten Zettel zeichnen und werfen">✉️</button><input id="chatIn" maxlength="240" placeholder="Nachricht an alle …" autocomplete="off" enterkeyhint="send"><button class="pri" id="sendAll">Senden</button></form></div>
 <div id="night"></div><div id="lampbox" aria-hidden="true"><svg viewBox="0 0 120 150"><path d="M20 146h70" stroke="#3a2a1a" stroke-width="8" stroke-linecap="round"/><path d="M52 142 40 70 86 34" fill="none" stroke="#4a3a28" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="70" r="6" fill="#5a4630"/><path d="M70 20l38 22-16 20-34-26z" fill="#1d5a3a" stroke="#0f3a24" stroke-width="3" stroke-linejoin="round"/><ellipse cx="99" cy="54" rx="7" ry="4" fill="#ffe9a8" transform="rotate(38 99 54)"/></svg></div><div id="veil" class="veil" hidden><div class="sheet" id="sheet"></div></div>
-<script src="app.js?v=33"></script>
+<script src="app.js?v=34"></script>
 
 </body>
 </html>

@@ -12,7 +12,7 @@ const D = {
   flur:{n:'Flurfunk',img:'15_flurfunk',fx:'flur'}, kopf:{n:'In Jesus’ Kopf',img:'16_im_kopf',fx:'free'}, res:{n:'Research Stay',img:'17_research_stay',fx:'free'}
 };
 const FXNAME = {abm:'Abmahnung',chef:'Chefkontrolle',rump:'Rumpimmeln',ki:'Jasper fragt die KI',gec:'Gecarried',kids:'Kids Dinner',war:'Ich war’s nicht!',kurz:'Kurze Frage',gelb:'Gelber Schein',lit:'Literaturrecherche',vord:'Vorgedrängelt?',flur:'Flurfunk',free:'Kreativ-Karte'};
-const TABLE = {3:[2,1,12,8],4:[3,1,14,8],5:[4,1,16,11],6:[4,2,18,6],7:[5,2,20,9],8:[6,2,22,12]};
+const TABLE = {3:[2,1,10,6],4:[3,1,14,8],5:[4,1,16,11],6:[4,2,18,6],7:[5,2,20,9],8:[6,2,22,12]};
 const CFG = [
   { g: 'Rollen & Ziel', items: [
     { k: 'B', n: 'Betrüger:innen', sub: 'der Rest sind Promovierende', dep: 1, min: 1 },
@@ -26,7 +26,9 @@ const CFG = [
   { g: 'Kreativ-Karten (eigene Regeln)', items: [ { k: 'kopf', def: 0 }, { k: 'res', def: 0 } ] }
 ];
 const CFG_ITEMS = CFG.flatMap(x => x.items);
-const cfgDefault = (it, n) => it.dep ? (it.dep === 1 ? TABLE[n][1] : it.dep === 2 ? TABLE[n][2] : it.dep === 4 ? (n === 3 ? 4 : 3) : TABLE[n][3]) : it.def;
+// 3 players: balanced by simulation (Nov 2026) – easier Diss, more Q.E.D., fewer −2 and fewer action cards
+const N3 = { q: 24, m: 6, rump: 2, ki: 2, gec: 2, kids: 1, war: 1, kurz: 1, gelb: 1, lit: 1, vord: 1, flur: 1 };
+const cfgDefault = (it, n) => it.dep ? (it.dep === 1 ? TABLE[n][1] : it.dep === 2 ? TABLE[n][2] : it.dep === 4 ? (n === 3 ? 4 : 3) : TABLE[n][3]) : (n === 3 && N3[it.k] !== undefined ? N3[it.k] : it.def);
 const PERS = ['p1','p2','p3','p4','p5','p6'];
 const DEFNAMES = ['Nanni','Rico','Leon','Hugo','Mateo','Simon','Mona','Finn'];
 const AVS = ['a01','a02','a03','a04','a05','a06','a07','a08','a09','a10','a11','a12','a13','a14','a15','a16','a17','a18','gast'];
@@ -808,9 +810,9 @@ function sync(hiddenLocal) {
 }
 
 /* ---------- local setup ---------- */
-function mountCfg(getN, mem) {
-  const vals = {};
-  const fillCfg = keepUser => { const n = getN(); CFG_ITEMS.forEach(it => { if (!keepUser || it.dep || vals[it.k] === undefined) vals[it.k] = it.dep ? cfgDefault(it, Math.max(3, Math.min(8, n))) : (keepUser && mem[it.k] !== undefined ? mem[it.k] : cfgDefault(it, n)); }); };
+function mountCfg(getN, memFn) {
+  const vals = {}; let lastN = null, memOff = false;
+  const fillCfg = keepUser => { const n = getN(), cn = Math.max(3, Math.min(8, n)), mem = memOff ? {} : memFn(cn), nCh = cn !== lastN; lastN = cn; CFG_ITEMS.forEach(it => { if (!keepUser || it.dep || nCh || vals[it.k] === undefined) vals[it.k] = it.dep ? cfgDefault(it, cn) : (keepUser && mem[it.k] !== undefined ? mem[it.k] : cfgDefault(it, cn)); }); };
   const sum = () => {
     const n = getN(), deck = CFG_ITEMS.filter(it => D[it.k]).reduce((a, it) => a + vals[it.k], 0), warn = [];
     if (n >= 3 && vals.B >= n) warn.push('Es braucht mindestens eine:n Promovierende:n.');
@@ -831,12 +833,12 @@ function mountCfg(getN, mem) {
   const setV = (k, v) => { const it = CFG_ITEMS.find(x => x.k === k); vals[k] = Math.max(it.min || 0, Math.min(99, Math.round(+v || 0))); };
   $('cfgBody').onclick = e => { const b = e.target.closest('button[data-d]'); if (!b) return; setV(b.dataset.k, vals[b.dataset.k] + +b.dataset.d); b.parentNode.querySelector('input').value = vals[b.dataset.k]; sum(); };
   $('cfgBody').onchange = e => { const x = e.target.closest('input[data-k]'); if (!x) return; setV(x.dataset.k, x.value); x.value = vals[x.dataset.k]; sum(); };
-  $('cfgReset').onclick = () => { mem = {}; try { localStorage.removeItem('dip-cfg'); } catch (e) {} fillCfg(false); draw(); };
+  $('cfgReset').onclick = () => { memOff = true; try { const all = JSON.parse(localStorage.getItem('dip-cfg2')) || {}; delete all[Math.max(3, Math.min(8, getN()))]; localStorage.setItem('dip-cfg2', JSON.stringify(all)); } catch (e) {} fillCfg(false); draw(); };
   fillCfg(true); draw();
   return {
     vals, sum, refresh: () => { fillCfg(true); draw(); },
     kreativ: () => (vals.kopf || vals.res) ? [$('tJ').value.trim() || 'Eigene Aktion – gemeinsam festlegen.', $('tR').value.trim() || 'Eigene Aktion – gemeinsam festlegen.'] : null,
-    remember: () => { try { const m = {}; CFG_ITEMS.forEach(it => { if (!it.dep) m[it.k] = vals[it.k]; }); localStorage.setItem('dip-cfg', JSON.stringify(m)); } catch (e) {} }
+    remember: () => { try { const m = {}; CFG_ITEMS.forEach(it => { if (!it.dep) m[it.k] = vals[it.k]; }); const all = JSON.parse(localStorage.getItem('dip-cfg2')) || {}; all[Math.max(3, Math.min(8, getN()))] = m; localStorage.setItem('dip-cfg2', JSON.stringify(all)); } catch (e) {} }
   };
 }
 const cfgHtml = `<label class="chk"><input type="checkbox" id="optL"> Spezialrolle „Arbeitslos“ (ersetzt eine Promovierenden-Rolle)</label>
@@ -845,7 +847,8 @@ const cfgHtml = `<label class="chk"><input type="checkbox" id="optL"> Spezialrol
     <div id="kreativ" hidden class="names" style="margin-top:8px"><input id="tJ" placeholder="Regel für „In Jesus’ Kopf“"><input id="tR" placeholder="Regel für „Research Stay“"></div>
     <div class="cfgsum" id="cfgSum"></div>
     <div class="row" style="justify-content:flex-start;margin:4px 0 8px"><button id="cfgReset" type="button">Auf Standard zurücksetzen</button></div></details>`;
-const loadMem = () => { try { return JSON.parse(localStorage.getItem('dip-cfg')) || {}; } catch (e) { return {}; } };
+// remembered card counts, per player count (v2: the old single memory is ignored so the new defaults apply)
+const loadMem = n => { try { const all = JSON.parse(localStorage.getItem('dip-cfg2')) || {}; return all && typeof all[n] === 'object' && all[n] ? all[n] : {}; } catch (e) { return {}; } };
 let chatUnread = 0;
 const rbarHtml = () => `<div class="rbar">${EMOTES.map((x, i) => `<button type="button" data-r="${i}" title="Reagieren">${x[0]}</button>`).join('')}</div>`;
 let lastReact = 0;
@@ -951,7 +954,7 @@ function localSetup() {
   $('names').oninput = e => { const x = e.target.closest('input'); if (!x) return; if (avKey(x.value) && avKey(x.value) !== 'gast') avSel[+x.dataset.i] = undefined; const b = $('names').querySelector(`.avb[data-i="${x.dataset.i}"]`); b.innerHTML = avHtml(avFor(+x.dataset.i, x.value), x.value); };
   $('names').onclick = async e => { const b = e.target.closest('.avb'); if (!b) return; const i = +b.dataset.i, nm = curNames()[i]; const a = await pickAvatar(avFor(i, nm), nm); if (a) { avSel[i] = a; b.innerHTML = avHtml(a, nm); } };
   names();
-  const C = mountCfg(() => +$('np').value, loadMem());
+  const C = mountCfg(() => +$('np').value, n => loadMem(n));
   $('np').onchange = () => { names(); C.refresh(); };
   $('back').onclick = startScreen;
   $('go').onclick = () => {
@@ -1098,6 +1101,7 @@ function render() {
   $('app').innerHTML = `
   <section class="arena"><div class="felt"></div>
     ${seatsOthers.map((qi, i) => { const [x, y] = pos(i, seatsOthers.length); return seat(qi, x, y); }).join('')}
+    ${me >= 0 && mine ? seat(me, 50, 104).replace('class="seat ', 'class="seat self ') : ''}
     <div class="center">
       <div class="pile"><div class="stack deep" id="pDraw">${V.draw ? `<img src="${BACK}" alt="">` : '<div class="empty"></div>'}<span class="n">${V.draw}</span></div><div class="lbl">Stapel</div></div>
       <div class="pile"><div class="stack deep" id="pDiss">${V.thesis ? `<img src="${BACK}" alt="">` : '<div class="empty"></div>'}<span class="n">${V.thesis}</span></div><div class="lbl">Diss</div></div>
@@ -1372,7 +1376,7 @@ function startScreen() {
   setFirePill(0);
   const resumeLocal = saved && !saved.winner && !saved.online, resumeHost = saved && !saved.winner && saved.online && saved.code;
   $('app').innerHTML = `<div class="sheet startbox" style="margin:10px auto;max-height:none">
-    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 33</small></p>
+    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 34</small></p>
     <div class="modes">
       <button class="mode" id="mHost"><span class="ic">🌐</span><b>Online-Raum eröffnen</b><small>Du bist Gastgeber:in. Die anderen treten mit Code oder Link bei – jede:r am eigenen Handy oder Laptop.</small></button>
       <button class="mode" id="mJoin"><span class="ic">🔑</span><b>Online beitreten</b><small>Mit dem Raum-Code oder dem Einladungslink.</small></button>
@@ -1390,7 +1394,7 @@ function profileScreen(kind, err) {
   const pr = myProfile(); let av = pr.av || null;
   const code = roomFromUrl();
   $('app').innerHTML = `<div class="sheet" style="margin:10px auto;max-height:none">
-    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 33</small></h2>
+    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 34</small></h2>
     ${err ? `<p class="warnbox">${esc(err)}</p>` : ''}
     <div class="setup"><label>Dein Name und Bild</label>
       <div class="nm"><button type="button" class="avb" id="pAv" title="Bild wählen"></button><input id="pName" value="${esc(pr.name || '')}" placeholder="Name" maxlength="20" autocomplete="nickname"></div>
@@ -1511,7 +1515,7 @@ function hostLobby() {
   if ($('share')) $('share').onclick = () => navigator.share({ title: 'Dissertation in Progress', text: `Komm in meinen Raum ${NET.code}!`, url: link }).catch(() => {});
   const st = NET.settings || {};
   if (st.optL) $('optL').checked = true; if (st.house) $('optU').value = st.house;
-  NET.cfgC = mountCfg(() => Math.max(3, NET.lobby.length), Object.assign(loadMem(), st.cfg || {}));
+  NET.cfgC = mountCfg(() => Math.max(3, NET.lobby.length), n => Object.assign(loadMem(n), st.cfg || {}));
   drawLobbyList();
   $('go').onclick = () => {
     if (NET.lobby.length < 3) return;
