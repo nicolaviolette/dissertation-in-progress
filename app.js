@@ -12,7 +12,7 @@ const D = {
   flur:{n:'Flurfunk',img:'15_flurfunk',fx:'flur'}, kopf:{n:'In Jesus’ Kopf',img:'16_im_kopf',fx:'free'}, res:{n:'Research Stay',img:'17_research_stay',fx:'free'}
 };
 const FXNAME = {abm:'Abmahnung',chef:'Chefkontrolle',rump:'Rumpimmeln',ki:'Jasper fragt die KI',gec:'Gecarried',kids:'Kids Dinner',war:'Ich war’s nicht!',kurz:'Kurze Frage',gelb:'Gelber Schein',lit:'Literaturrecherche',vord:'Vorgedrängelt?',flur:'Flurfunk',free:'Kreativ-Karte'};
-const TABLE = {3:[2,1,10,6],4:[3,1,14,8],5:[4,1,16,11],6:[4,2,18,6],7:[5,2,20,9],8:[6,2,22,12]};
+const TABLE = {2:[1,1,4,6],3:[2,1,10,6],4:[3,1,14,8],5:[4,1,16,11],6:[4,2,18,6],7:[5,2,20,9],8:[6,2,22,12]};
 const CFG = [
   { g: 'Rollen & Ziel', items: [
     { k: 'B', n: 'Betrüger:innen', sub: 'der Rest sind Promovierende', dep: 1, min: 1 },
@@ -28,7 +28,10 @@ const CFG = [
 const CFG_ITEMS = CFG.flatMap(x => x.items);
 // 3 players: balanced by simulation (Nov 2026) – easier Diss, more Q.E.D., fewer −2 and fewer action cards
 const N3 = { q: 24, m: 6, rump: 2, ki: 2, gec: 2, kids: 1, war: 1, kurz: 1, gelb: 1, lit: 1, vord: 1, flur: 1 };
-const cfgDefault = (it, n) => it.dep ? (it.dep === 1 ? TABLE[n][1] : it.dep === 2 ? TABLE[n][2] : it.dep === 4 ? (n === 3 ? 4 : 3) : TABLE[n][3]) : (n === 3 && N3[it.k] !== undefined ? N3[it.k] : it.def);
+// 2 players (hidden-role mode): balanced by simulation – more Q.E.D., few −2, more checks, few Abmahnungen
+const N2 = { q: 28, m: 4, chR: 2, chM: 2, chN: 1, rump: 2, ki: 2, gec: 2, kids: 1, war: 1, kurz: 1, gelb: 1, lit: 1, vord: 1, flur: 1 };
+const NOVR = n => n === 3 ? N3 : n === 2 ? N2 : {};
+const cfgDefault = (it, n) => it.dep ? (it.dep === 1 ? TABLE[n][1] : it.dep === 2 ? TABLE[n][2] : it.dep === 4 ? (n === 3 ? 4 : 3) : TABLE[n][3]) : (NOVR(n)[it.k] !== undefined ? NOVR(n)[it.k] : it.def);
 const PERS = ['p1','p2','p3','p4','p5','p6'];
 const DEFNAMES = ['Nanni','Rico','Leon','Hugo','Matéo','Simon','Mona','Finn'];
 const AVS = ['a01','a02','a03','a04','a05','a06','a07','a08','a09','a10','a11','a12','a13','a14','a15','a16','a17','a18','gast'];
@@ -783,6 +786,9 @@ const FXP = {
     if (a.kind === 'fired') {
       fxShow(`<h2>Alle Arbeitszeitbetrüger:innen sind gefeuert!</h2><div id="vd" class="verdict"></div><p>Das Büro ist wieder ein Ort der Wissenschaft.</p>`);
       await sleep(FX(500)); $('vd').innerHTML = '<div class="stamp gold">Q.E.D.</div>'; SFX.stamp(); setTimeout(SFX.fanfare, FX(300)); confetti(['#f2c94c', '#7fd88f', '#f3efe6']);
+    } else if (a.kind === 'nobody') {
+      fxShow(`<div class="bigsym">¬∃</div><h2>Es gab gar keine:n Betrüger:in!</h2><div id="vd" class="verdict"></div><p>Ihr habt euch gegenseitig verdächtigt – und jemand Unschuldiges gefeuert.</p>`);
+      SFX.doom(); await sleep(FX(1300)); $('vd').innerHTML = '<div class="stamp bad">Niemand gewinnt</div>'; SFX.stamp();
     } else if (a.kind === 'majority') {
       fxShow(`<div class="bigsym">∅</div><h2>Machtübernahme im Büro</h2><div id="vd" class="verdict"></div><p>Die Arbeitszeitbetrüger:innen sind nicht mehr in der Unterzahl. Die Kaffeemaschine gehört jetzt ihnen.</p>`);
       SFX.doom(); await sleep(FX(1300)); $('vd').innerHTML = '<div class="stamp bad">Überzahl</div>'; SFX.stamp();
@@ -812,13 +818,13 @@ function sync(hiddenLocal) {
 /* ---------- local setup ---------- */
 function mountCfg(getN, memFn) {
   const vals = {}; let lastN = null, memOff = false;
-  const fillCfg = keepUser => { const n = getN(), cn = Math.max(3, Math.min(8, n)), mem = memOff ? {} : memFn(cn), nCh = cn !== lastN; lastN = cn; CFG_ITEMS.forEach(it => { if (!keepUser || it.dep || nCh || vals[it.k] === undefined) vals[it.k] = it.dep ? cfgDefault(it, cn) : (keepUser && mem[it.k] !== undefined ? mem[it.k] : cfgDefault(it, cn)); }); };
+  const fillCfg = keepUser => { const n = getN(), cn = Math.max(2, Math.min(8, n)), mem = memOff ? {} : memFn(cn), nCh = cn !== lastN; lastN = cn; CFG_ITEMS.forEach(it => { if (!keepUser || it.dep || nCh || vals[it.k] === undefined) vals[it.k] = it.dep ? cfgDefault(it, cn) : (keepUser && mem[it.k] !== undefined ? mem[it.k] : cfgDefault(it, cn)); }); };
   const sum = () => {
     const n = getN(), deck = CFG_ITEMS.filter(it => D[it.k]).reduce((a, it) => a + vals[it.k], 0), warn = [];
     if (n >= 3 && vals.B >= n) warn.push('Es braucht mindestens eine:n Promovierende:n.');
     if (deck < n * vals.hand + 1) warn.push('Zu wenige Karten für alle Starthände.');
     if (vals.target > vals.q) warn.push('Das Ziel ist höher als alle Q.E.D.-Karten zusammen.');
-    $('cfgSum').innerHTML = `Nachziehstapel: <b>${deck} Karten</b> · ${Math.max(0, n - vals.B)} Promovierende, ${vals.B} Betrüger:innen${warn.length ? '<br><span class="warn">' + warn.join(' ') + '</span>' : ''}`;
+    $('cfgSum').innerHTML = `Nachziehstapel: <b>${deck} Karten</b> · ${n === 2 ? 'zu zweit: 2 Rollen aus ∀ ∀ ∅, die dritte bleibt verdeckt – vielleicht gibt es gar keine:n Betrüger:in' : `${Math.max(0, n - vals.B)} Promovierende, ${vals.B} Betrüger:innen`}${warn.length ? '<br><span class="warn">' + warn.join(' ') + '</span>' : ''}`;
     $('kreativ').hidden = !(vals.kopf || vals.res);
     return !(n >= 3 && vals.B >= n);
   };
@@ -833,12 +839,12 @@ function mountCfg(getN, memFn) {
   const setV = (k, v) => { const it = CFG_ITEMS.find(x => x.k === k); vals[k] = Math.max(it.min || 0, Math.min(99, Math.round(+v || 0))); };
   $('cfgBody').onclick = e => { const b = e.target.closest('button[data-d]'); if (!b) return; setV(b.dataset.k, vals[b.dataset.k] + +b.dataset.d); b.parentNode.querySelector('input').value = vals[b.dataset.k]; sum(); };
   $('cfgBody').onchange = e => { const x = e.target.closest('input[data-k]'); if (!x) return; setV(x.dataset.k, x.value); x.value = vals[x.dataset.k]; sum(); };
-  $('cfgReset').onclick = () => { memOff = true; try { const all = JSON.parse(localStorage.getItem('dip-cfg2')) || {}; delete all[Math.max(3, Math.min(8, getN()))]; localStorage.setItem('dip-cfg2', JSON.stringify(all)); } catch (e) {} fillCfg(false); draw(); };
+  $('cfgReset').onclick = () => { memOff = true; try { const all = JSON.parse(localStorage.getItem('dip-cfg2')) || {}; delete all[Math.max(2, Math.min(8, getN()))]; localStorage.setItem('dip-cfg2', JSON.stringify(all)); } catch (e) {} fillCfg(false); draw(); };
   fillCfg(true); draw();
   return {
     vals, sum, refresh: () => { fillCfg(true); draw(); },
     kreativ: () => (vals.kopf || vals.res) ? [$('tJ').value.trim() || 'Eigene Aktion – gemeinsam festlegen.', $('tR').value.trim() || 'Eigene Aktion – gemeinsam festlegen.'] : null,
-    remember: () => { try { const m = {}; CFG_ITEMS.forEach(it => { if (!it.dep) m[it.k] = vals[it.k]; }); const all = JSON.parse(localStorage.getItem('dip-cfg2')) || {}; all[Math.max(3, Math.min(8, getN()))] = m; localStorage.setItem('dip-cfg2', JSON.stringify(all)); } catch (e) {} }
+    remember: () => { try { const m = {}; CFG_ITEMS.forEach(it => { if (!it.dep) m[it.k] = vals[it.k]; }); const all = JSON.parse(localStorage.getItem('dip-cfg2')) || {}; all[Math.max(2, Math.min(8, getN()))] = m; localStorage.setItem('dip-cfg2', JSON.stringify(all)); } catch (e) {} }
   };
 }
 const cfgHtml = `<label class="chk"><input type="checkbox" id="optL"> Spezialrolle „Arbeitslos“ (ersetzt eine Promovierenden-Rolle)</label>
@@ -943,7 +949,7 @@ function localSetup() {
   setFirePill(0);
   $('app').innerHTML = `<div class="sheet" style="margin:10px auto;max-height:none"><h2>An einem Gerät spielen</h2>
   <p>Das Handy oder der Laptop wird nach jedem Zug weitergereicht. Rollen und Karten sieht nur, wer dran ist.</p>
-  <div class="setup"><label>Anzahl Spieler:innen <select id="np">${[3, 4, 5, 6, 7, 8].map(n => `<option ${n === 5 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+  <div class="setup"><label>Anzahl Spieler:innen <select id="np">${[2, 3, 4, 5, 6, 7, 8].map(n => `<option ${n === 5 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
   <div class="names" id="names"></div>${cfgHtml}
   <div class="row"><button id="back">Zurück</button><button class="pri" id="go">Los geht’s</button></div></div></div>`;
   const avSel = [];
@@ -968,7 +974,9 @@ function start(names, optL, house, kreativ, cfg, avs, tokens) {
   const n = names.length;
   cfg = cfg || Object.fromEntries(CFG_ITEMS.map(it => [it.k, cfgDefault(it, n)]));
   const nb = Math.max(1, Math.min(cfg.B, n - 1)), na = n - nb, target = cfg.target;
-  const roles = shuffle([...Array(na).fill('A'), ...Array(nb).fill('B')]);
+  const two = n === 2;
+  let roles = shuffle([...Array(na).fill('A'), ...Array(nb).fill('B')]), hiddenRole = null;
+  if (two) { roles = shuffle(['A', 'A', 'B']); hiddenRole = roles.pop(); optL = false; }
   if (optL) roles[roles.indexOf('A')] = 'L';
   const mk = k => ({ id: ++uid, k });
   const deck = [];
@@ -979,8 +987,9 @@ function start(names, optL, house, kreativ, cfg, avs, tokens) {
   const setupArgs = { names, optL, house, kreativ, cfg, avs, tokens };
   S = { setupArgs, roomKey: MODE === 'host' ? roomKey() : null, online: MODE === 'host', code: NET.code, hostTok: MODE === 'host' ? myToken() : null, uid0: uid,
         players: names.map((name, i) => ({ name, token: tokens ? tokens[i] : null, role: roles[i], pers: pp[i % pp.length], av: (avs && avs[i]) || avKey(name) || 'gast', hand: deck.splice(0, cfg.hand), abm: [], shields: 0, fired: false, sunk: false })),
-        cfg, fireAt: cfg.fireAt, handN: cfg.hand, draw: deck, thesis: [], discard: [], turn: Math.floor(Math.random() * n), target, house, kreativ, log: [], winner: null, phase: 'roles', ri: 0 };
+        cfg, fireAt: cfg.fireAt, handN: cfg.hand, draw: deck, thesis: [], discard: [], turn: Math.floor(Math.random() * n), target, house, kreativ, log: [], winner: null, phase: 'roles', ri: 0, two, hiddenRole };
   log(`Neues Spiel mit ${n} Personen. Ziel der Diss: ${target}.`);
+  if (two) log('Zu zweit: Eine dritte Rolle liegt verdeckt in der Mitte – vielleicht gibt es gar keine:n Betrüger:in.');
   KNOWN = {}; LASTTURN = null;
   loop();
 }
@@ -1009,6 +1018,7 @@ async function loop() {
     }
   }
   if (S !== myS) return;
+  if (S.phase === 'roles' && S.two) fx('toast', { text: '🂠 Zu zweit: Die dritte Rolle liegt verdeckt in der Mitte – vielleicht gibt es gar keine:n Betrüger:in!' });
   S.phase = 'play'; if (!S.t0) S.t0 = Date.now(); S.st = S.st || {}; scheduleCake();
   scheduleWalk(true);
   while (!S.winner) {
@@ -1201,6 +1211,14 @@ async function checkFire(p) {
 }
 function checkEnd() {
   if (S.winner) return;
+  if (S.two) {   // 2 players: whoever is fired reveals the truth; without a cheater nobody wins by firing or running out of time
+    const f = S.players.find(p => p.fired), hasB = S.players.some(p => p.role === 'B');
+    if (f) S.winner = f.role === 'B' ? { side: 'A', kind: 'fired', why: `${f.name} war die Arbeitszeitbetrüger:in und ist gefeuert.` }
+      : hasB ? { side: 'B', kind: 'majority', why: `${f.name} ist gefeuert – übrig bleibt nur die Arbeitszeitbetrüger:in.` }
+      : { side: 'N', kind: 'nobody', why: `${f.name} ist gefeuert – dabei gab es gar keine:n Betrüger:in. Niemand gewinnt.` };
+    else if (!S.draw.length) S.winner = hasB ? { side: 'B', kind: 'deck', why: 'Der Nachziehstapel ist leer – die Deadline ist verstrichen.' } : { side: 'N', kind: 'deck', why: 'Der Nachziehstapel ist leer – und es gab nicht mal eine:n Betrüger:in. Niemand gewinnt.' };
+    return;
+  }
   const al = alive(), cheat = al.filter(p => p.role === 'B').length, emp = al.filter(p => p.role === 'A' || (p.role === 'L' && !p.sunk)).length;
   if (cheat === 0) S.winner = { side: 'A', kind: 'fired', why: 'Alle Arbeitszeitbetrüger:innen sind gefeuert.' };
   else if (cheat >= emp) S.winner = { side: 'B', kind: 'majority', why: 'Die Arbeitszeitbetrüger:innen sind nicht mehr in der Unterzahl.' };
@@ -1214,7 +1232,9 @@ async function submit() {
   const sum = S.thesis.reduce((a, t) => a + val(t.c.k), 0);
   log(`${p.name} (${roleName(p)}) reicht die Diss ein: ${fmt(sum)} von ${S.target}.`);
   await fx('submit', { pi: idx(p), rn: roleName(p), cards: S.thesis.map(t => ({ k: t.c.k, claim: t.claim })), target: S.target, sum, ok: sum >= S.target });
-  S.winner = sum >= S.target ? { side: 'A', kind: 'submit', why: `Eingereicht mit ${fmt(sum)} – das Ziel ${S.target} ist erreicht. Q.E.D.!` } : { side: 'B', kind: 'submit', why: `Eingereicht mit nur ${fmt(sum)} von ${S.target}. Durchgefallen.` };
+  const noB = S.two && !S.players.some(q => q.role === 'B');
+  S.winner = sum >= S.target ? { side: 'A', kind: 'submit', why: `Eingereicht mit ${fmt(sum)} – das Ziel ${S.target} ist erreicht. Q.E.D.!${noB ? ' Und es gab nicht mal eine:n Betrüger:in – ihr wart die ganze Zeit ein Team.' : ''}` }
+    : noB ? { side: 'N', kind: 'submit', why: `Eingereicht mit nur ${fmt(sum)} von ${S.target}. Durchgefallen – und es gab gar keine:n Betrüger:in. Niemand gewinnt.` } : { side: 'B', kind: 'submit', why: `Eingereicht mit nur ${fmt(sum)} von ${S.target}. Durchgefallen.` };
   save(); S._done && S._done();
 }
 async function playAction(p, c) {
@@ -1317,7 +1337,7 @@ async function playAction(p, c) {
 /* ---------- end screen ---------- */
 function endScreen(X) {
   const w = X.winner, sum = X.thesis.reduce((a, t) => a + val(t.c.k), 0);
-  confetti(w.side === 'A' ? ['#f2c94c', '#7fd88f', '#f3efe6'] : ['#c8102e', '#ff8fa3', '#f2c94c'], 2600);
+  if (w.side !== 'N') confetti(w.side === 'A' ? ['#f2c94c', '#7fd88f', '#f3efe6'] : ['#c8102e', '#ff8fa3', '#f2c94c'], 2600);
   const byName = nm => X.players.find(q => q.name === nm);
   const st = Object.fromEntries(X.players.map(q => [q.name, { n: 0, lies: 0, plus: 0, minus: 0, silent: 0 }]));
   X.thesis.forEach(t => { const s = st[t.by]; if (!s) return; const v = val(t.c.k); s.n++; if (v > 0) s.plus++; if (v < 0) s.minus++; if (t.claim === null) s.silent++; else if (t.claim !== v) s.lies++; });
@@ -1348,8 +1368,9 @@ function endScreen(X) {
   const btns = MODE === 'host' ? '<button data-lobby>Zurück in die Lobby</button><button class="pri" data-again>Gleiche Runde nochmal</button>'
     : MODE === 'guest' ? '<span style="color:var(--dim);align-self:center">Die Gastgeber:in kann gleich eine neue Runde starten.</span><button data-leave>Raum verlassen</button>'
     : '<button data-new>Neues Spiel einrichten</button><button class="pri" data-again>Gleiche Runde nochmal</button>';
-  show(`<div class="endhead ${w.side}"><span class="bgsym" style="left:-30px;top:-40px">${w.side === 'A' ? '∀' : '∅'}</span><span class="bgsym" style="right:-20px;bottom:-90px">${w.side === 'A' ? 'Q.E.D.' : '∅'}</span>
-      <div class="sym">${w.side === 'A' ? '∀' : '∅'}</div>${w.side === 'A' && w.kind === 'submit' ? (g => `<div class="gradebadge ${g.top ? 'top' : ''}">🎓 Note ${g.n} · ${g.t}</div>`)(gradeOf(sum, X.target)) : ''}<h2>${w.side === 'A' ? 'Die Promovierenden gewinnen!' : 'Die Arbeitszeitbetrüger:innen gewinnen!'}</h2><p>${esc(w.why)}</p></div>
+  const hid = X.hiddenRole ? `<div class="hiddenrole">🂠 Die verdeckte dritte Rolle war: <b>${X.hiddenRole === 'B' ? '∅ Arbeitszeitbetrüger:in' : '∀ Promovierende:r'}</b>${X.hiddenRole === 'B' ? ' – es gab also gar keine:n Betrüger:in am Tisch.' : '.'}</div>` : '';
+  show(`<div class="endhead ${w.side}"><span class="bgsym" style="left:-30px;top:-40px">${w.side === 'A' ? '∀' : w.side === 'N' ? '¬∃' : '∅'}</span><span class="bgsym" style="right:-20px;bottom:-90px">${w.side === 'A' ? 'Q.E.D.' : w.side === 'N' ? '?' : '∅'}</span>
+      <div class="sym">${w.side === 'A' ? '∀' : w.side === 'N' ? '¬∃' : '∅'}</div>${w.side === 'A' && w.kind === 'submit' ? (g => `<div class="gradebadge ${g.top ? 'top' : ''}">🎓 Note ${g.n} · ${g.t}</div>`)(gradeOf(sum, X.target)) : ''}<h2>${w.side === 'A' ? 'Die Promovierenden gewinnen!' : w.side === 'N' ? 'Niemand gewinnt!' : 'Die Arbeitszeitbetrüger:innen gewinnen!'}</h2><p>${esc(w.why)}</p>${hid}</div>
     <div class="endbody">
       <h3>👥 Wer war wer?</h3><div class="team">${ps.map(pcard).join('')}</div>
       <h3>📜 Die Diss <span style="font-weight:400;color:var(--dim);font-size:15px">(unterste Karte zuerst)</span></h3>
@@ -1376,7 +1397,7 @@ function startScreen() {
   setFirePill(0);
   const resumeLocal = saved && !saved.winner && !saved.online, resumeHost = saved && !saved.winner && saved.online && saved.code;
   $('app').innerHTML = `<div class="sheet startbox" style="margin:10px auto;max-height:none">
-    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 35</small></p>
+    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 36</small></p>
     <div class="modes">
       <button class="mode" id="mHost"><span class="ic">🌐</span><b>Online-Raum eröffnen</b><small>Du bist Gastgeber:in. Die anderen treten mit Code oder Link bei – jede:r am eigenen Handy oder Laptop.</small></button>
       <button class="mode" id="mJoin"><span class="ic">🔑</span><b>Online beitreten</b><small>Mit dem Raum-Code oder dem Einladungslink.</small></button>
@@ -1394,7 +1415,7 @@ function profileScreen(kind, err) {
   const pr = myProfile(); let av = pr.av || null;
   const code = roomFromUrl();
   $('app').innerHTML = `<div class="sheet" style="margin:10px auto;max-height:none">
-    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 35</small></h2>
+    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 36</small></h2>
     ${err ? `<p class="warnbox">${esc(err)}</p>` : ''}
     <div class="setup"><label>Dein Name und Bild</label>
       <div class="nm"><button type="button" class="avb" id="pAv" title="Bild wählen"></button><input id="pName" value="${esc(pr.name || '')}" placeholder="Name" maxlength="20" autocomplete="nickname"></div>
@@ -1515,10 +1536,10 @@ function hostLobby() {
   if ($('share')) $('share').onclick = () => navigator.share({ title: 'Dissertation in Progress', text: `Komm in meinen Raum ${NET.code}!`, url: link }).catch(() => {});
   const st = NET.settings || {};
   if (st.optL) $('optL').checked = true; if (st.house) $('optU').value = st.house;
-  NET.cfgC = mountCfg(() => Math.max(3, NET.lobby.length), n => Object.assign(loadMem(n), st.cfg || {}));
+  NET.cfgC = mountCfg(() => Math.max(2, NET.lobby.length), n => Object.assign(loadMem(n), st.cfg || {}));
   drawLobbyList();
   $('go').onclick = () => {
-    if (NET.lobby.length < 3) return;
+    if (NET.lobby.length < 2) return;
     if (!NET.cfgC.sum()) return;
     NET.cfgC.remember();
     NET.settings = { optL: $('optL').checked, house: $('optU').value.trim(), kreativ: NET.cfgC.kreativ(), cfg: { ...NET.cfgC.vals } };
@@ -1532,16 +1553,16 @@ function drawLobbyList() {
   if ($('optSpect')) $('optSpect').onchange = () => { NET.allowSpect = $('optSpect').checked; };
   if ($('optHostPlays')) $('optHostPlays').onchange = () => { NET.hostPlays = $('optHostPlays').checked; drawLobbyList(); };
   $('plist').innerHTML = NET.lobby.map((e, i) => `<div class="pl ${e.token === 'host' || NET.byToken[e.token] ? '' : 'off'}">${avOf(e)}<b>${esc(e.name)}</b>${e.token === 'host' ? `<span class="hosttag">${NET.hostPlays === false ? 'nur Spieltisch' : 'Gastgeber:in'}</span>` : `<button class="kick" data-k="${i}" title="Entfernen">✕</button>`}</div>`).join('')
-    + Array.from({ length: Math.max(0, 3 - n) }, () => '<div class="pl empty"><div class="av"><span class="ini" style="background:rgba(255,255,255,.08)">?</span></div><b>wartet …</b></div>').join('');
+    + Array.from({ length: Math.max(0, 2 - n) }, () => '<div class="pl empty"><div class="av"><span class="ini" style="background:rgba(255,255,255,.08)">?</span></div><b>wartet …</b></div>').join('');
   $('pcount').textContent = `(${n}/8)`;
-  $('go').disabled = n < 3; $('go').textContent = n < 3 ? `Noch ${3 - n} Person${3 - n === 1 ? '' : 'en'} fehlen` : `Spiel mit ${n} starten`;
+  $('go').disabled = n < 2; $('go').textContent = n < 2 ? 'Noch 1 Person fehlt' : `Spiel mit ${n} starten`;
   $('plist').onclick = e => { const b = e.target.closest('.kick'); if (!b) return; const en = NET.lobby[+b.dataset.k]; if (!en) return; NET.banned = NET.banned || {}; NET.banned[en.token] = 1; const c = NET.byToken[en.token]; if (c) { c.send({ t: 'deny', msg: 'Die Gastgeber:in hat dich aus dem Raum entfernt.' }); setTimeout(() => c.close(), 300); delete NET.byToken[en.token]; } NET.lobby = NET.lobby.filter(x => x !== en); lobbyChanged(); };
   if (NET.cfgC) NET.cfgC.refresh();
 }
 function hostStartGame() {
   NET.lobby = NET.lobby.filter(e => e.token === 'host' || NET.byToken[e.token]);
   const live = NET.lobby.filter(e => e.token !== 'host' || NET.hostPlays !== false);
-  if (live.length < 3) return hostLobby();
+  if (live.length < 2) return hostLobby();
   ME = live.findIndex(e => e.token === 'host');
   const st = NET.settings || {}; const n = live.length;
   const cfg = { ...(st.cfg || {}) }; CFG_ITEMS.forEach(it => { if (cfg[it.k] === undefined || it.dep && n !== (st.n || n)) cfg[it.k] = cfgDefault(it, n); });
@@ -1617,7 +1638,7 @@ const STK = ['coffee', 'timer', 'alarm', 'hit', 'ball', 'fly', 'react', 'cake'];
 const sEnd = X => {
   X = X && typeof X === 'object' ? X : {};
   const w = X.winner || {};
-  return { winner: { side: w.side === 'A' ? 'A' : 'B', kind: sStr(w.kind, 12), why: sStr(w.why, 300) }, target: sNum(X.target), setupArgs: null,
+  return { winner: { side: w.side === 'A' ? 'A' : w.side === 'N' ? 'N' : 'B', kind: sStr(w.kind, 12), why: sStr(w.why, 300) }, hiddenRole: X.hiddenRole === 'A' || X.hiddenRole === 'B' ? X.hiddenRole : null, target: sNum(X.target), setupArgs: null,
     players: (Array.isArray(X.players) ? X.players : []).slice(0, 8).map(sPlayer),
     thesis: (Array.isArray(X.thesis) ? X.thesis : []).filter(t => t && t.c && sK(t.c.k)).slice(0, 120).map(t => ({ c: { k: t.c.k }, claim: sClaim(t.claim), by: sStr(t.by, 24) })),
     st: Object.fromEntries(STK.map(k => [k, (Array.isArray(X.st && X.st[k]) ? X.st[k] : []).slice(0, 8).map(n => Math.max(0, Math.min(999, Math.floor(sNum(n)))))])), dur: Math.max(0, Math.min(864e5, sNum(X.dur))) };
@@ -1685,7 +1706,8 @@ $('btnNew').onclick = async () => {
 $('btnRules').onclick = () => localInfo('Kurzregeln', `<p style="color:var(--chalk)">Jede:r hat geheim eine Rolle: Promovierende (∀) wollen die Diss bis zum Ziel bringen, Arbeitszeitbetrüger:innen (∅) sabotieren heimlich.</p>
   <p>Im Zug machst du genau eines: <b>eine Diss-Karte verdeckt in die Diss schreiben</b> und ansagen, was sie ist (lügen erlaubt) – oder <b>eine Aktionskarte ausspielen</b>. Danach ziehst du auf 3 Karten nach.</p>
   <p>Wer 3 Abmahnungen hat (bei 3 Spieler:innen: 4), ist gefeuert. Promovierende dürfen zu Beginn ihres Zuges die Rolle zeigen und einreichen.</p>
-  <p>Die Promovierenden gewinnen, wenn die eingereichte Diss das Ziel erreicht oder alle Betrüger:innen gefeuert sind. Die Betrüger:innen gewinnen, wenn die Diss beim Einreichen zu kurz ist, sie nicht mehr in der Unterzahl sind oder der Nachziehstapel leer ist.</p>`, 'Alles klar');
+  <p>Die Promovierenden gewinnen, wenn die eingereichte Diss das Ziel erreicht oder alle Betrüger:innen gefeuert sind. Die Betrüger:innen gewinnen, wenn die Diss beim Einreichen zu kurz ist, sie nicht mehr in der Unterzahl sind oder der Nachziehstapel leer ist.</p>
+  <p><b>Zu zweit:</b> Aus drei Rollen (∀, ∀, ∅) zieht jede:r eine, die dritte bleibt verdeckt – vielleicht gibt es gar keine:n Betrüger:in. Wird jemand gefeuert, ist das Spiel vorbei: War es die Betrüger:in, gewinnt ∀. Sonst gewinnt die Betrüger:in – oder, wenn es keine gab, niemand. Ohne Betrüger:in gewinnt ihr nur gemeinsam mit einer bestandenen Diss.</p>`, 'Alles klar');
 if (USE_BC && (QS.has('dbg') || location.hash === '#dbg') || location.protocol === 'file:' && location.hash === '#dbg') window.__G = { get S() { return S; }, get VW() { return VW; }, get MODE() { return MODE; }, get NET() { return NET; }, playFx, endScreen, render, playWalk, pickWalk, playAlarm, playCoffee, playTimer, playThrow, gotNote, playCake, nightAdd: ms => { NIGHTADD = ms; updNight(); } };
 if (window.top !== window.self && /github\.io$/.test(location.hostname)) { try { window.top.location = location.href; } catch (e) { document.body.innerHTML = '<p style="padding:20px">Bitte direkt öffnen: ' + esc(location.href) + '</p>'; return; } }
 (() => {
