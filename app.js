@@ -30,9 +30,9 @@ const CFG_ITEMS = CFG.flatMap(x => x.items);
 const N3 = { q: 24, m: 6, rump: 2, ki: 2, gec: 2, kids: 1, war: 1, kurz: 1, gelb: 1, lit: 1, vord: 1, flur: 1 };
 const cfgDefault = (it, n) => it.dep ? (it.dep === 1 ? TABLE[n][1] : it.dep === 2 ? TABLE[n][2] : it.dep === 4 ? (n === 3 ? 4 : 3) : TABLE[n][3]) : (n === 3 && N3[it.k] !== undefined ? N3[it.k] : it.def);
 const PERS = ['p1','p2','p3','p4','p5','p6'];
-const DEFNAMES = ['Nanni','Rico','Leon','Hugo','Mateo','Simon','Mona','Finn'];
+const DEFNAMES = ['Nanni','Rico','Leon','Hugo','Matéo','Simon','Mona','Finn'];
 const AVS = ['a01','a02','a03','a04','a05','a06','a07','a08','a09','a10','a11','a12','a13','a14','a15','a16','a17','a18','gast'];
-const AVNAME = { a01: 'Nanni', a02: 'Rico', a03: 'Leon', a04: 'Hugo', a05: 'Mateo', a06: 'Simon', a07: 'Mona', a08: 'Finn', a09: 'Jasper', a10: 'Jesus', a11: 'Clemens', a12: 'Isa', a13: 'Matteo', a14: 'Hanni', a15: 'Rainer', a16: 'Magnus', a17: 'Norbert', a18: 'Matheo', gast: 'Gast' };
+const AVNAME = { a01: 'Nanni', a02: 'Rico', a03: 'Leon', a04: 'Hugo', a05: 'Matéo', a06: 'Simon', a07: 'Mona', a08: 'Finn', a09: 'Jasper', a10: 'Jesus', a11: 'Clemens', a12: 'Isa', a13: 'Matteo', a14: 'Hanni', a15: 'Rainer', a16: 'Magnus', a17: 'Norbert', a18: 'Matheo', gast: 'Gast' };
 const AVALIAS = { nanni: 'a01', rico: 'a02', leon: 'a03', hugo: 'a04', mateo: 'a05', simon: 'a06', mona: 'a07', finn: 'a08', jasper: 'a09', jesus: 'a10', clemens: 'a11', isa: 'a12', matteo: 'a13', hanni: 'a14', rainer: 'a15', magnus: 'a16', norbert: 'a17', matheo: 'a18' };
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
 // Easter egg: your own first name gives your own avatar. Only salted hashes are stored here, never names.
@@ -422,7 +422,7 @@ const WALKERS = {
   w7: { n: 'Rico', l: ['Bin im Meeting!', 'Ich hab da einen Plan …', 'Schach. Ich meine: matt.'] },
   w8: { n: 'Leon', l: ['Hab ein Paper gelesen. Gründlich.', 'Ich bin 100 % Pirat!', 'Spieltheorie sagt: Lügen lohnt sich.'] },
   w9: { n: 'Hugo', l: ['Ich bin krank. Wirklich. Ehrlich.', 'Wer spielt ’ne Runde Dudo?', 'def tangles(G, k): …'] },
-  w10: { n: 'Mateo', l: ['Hola, soy profesional.', 'Ich bin gleich auf Dienstreise.', '„Perro pequeño“ heißt …?!'] },
+  w10: { n: 'Matéo', l: ['Hola, soy profesional.', 'Ich bin gleich auf Dienstreise.', '„Perro pequeño“ heißt …?!'] },
   w11: { n: 'Simon', l: ['Der Doktorhut passt schon mal.', 'Was machen Piraten mit π? Pi-raten!', 'Hätte ein Calzo sein können.'] },
   w12: { n: 'Mona', l: ['Kids Dinner heute?', 'Psst … habt ihr das gehört?', 'Wer hat meinen Tee getrunken?'] },
   w13: { n: 'Finn', l: ['Hat jemand meinen Kaffee gesehen?', 'Mensa in 5?', 'Ich muss nur noch kurz was beweisen.'] },
@@ -1376,7 +1376,7 @@ function startScreen() {
   setFirePill(0);
   const resumeLocal = saved && !saved.winner && !saved.online, resumeHost = saved && !saved.winner && saved.online && saved.code;
   $('app').innerHTML = `<div class="sheet startbox" style="margin:10px auto;max-height:none">
-    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 34</small></p>
+    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 35</small></p>
     <div class="modes">
       <button class="mode" id="mHost"><span class="ic">🌐</span><b>Online-Raum eröffnen</b><small>Du bist Gastgeber:in. Die anderen treten mit Code oder Link bei – jede:r am eigenen Handy oder Laptop.</small></button>
       <button class="mode" id="mJoin"><span class="ic">🔑</span><b>Online beitreten</b><small>Mit dem Raum-Code oder dem Einladungslink.</small></button>
@@ -1394,7 +1394,7 @@ function profileScreen(kind, err) {
   const pr = myProfile(); let av = pr.av || null;
   const code = roomFromUrl();
   $('app').innerHTML = `<div class="sheet" style="margin:10px auto;max-height:none">
-    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 34</small></h2>
+    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 35</small></h2>
     ${err ? `<p class="warnbox">${esc(err)}</p>` : ''}
     <div class="setup"><label>Dein Name und Bild</label>
       <div class="nm"><button type="button" class="avb" id="pAv" title="Bild wählen"></button><input id="pName" value="${esc(pr.name || '')}" placeholder="Name" maxlength="20" autocomplete="nickname"></div>
