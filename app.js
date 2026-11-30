@@ -30,6 +30,8 @@ const CFG_ITEMS = CFG.flatMap(x => x.items);
 const N3 = { q: 24, m: 6, rump: 2, ki: 2, gec: 2, kids: 1, war: 1, kurz: 1, gelb: 1, lit: 1, vord: 1, flur: 1 };
 // 2 players (hidden-role mode): balanced by simulation – more Q.E.D., few −2, more checks, few Abmahnungen
 const N2 = { q: 28, m: 4, chR: 2, chM: 2, chN: 1, rump: 2, ki: 2, gec: 2, kids: 1, war: 1, kurz: 1, gelb: 1, lit: 1, vord: 1, flur: 1 };
+// Duell (2 players, each with an own Diss, mandatory 'Wichteln'): tuned by simulation
+const DUEL = { target: 5, fireAt: 3, q: 24, k: 6, m: 8, abm: 2, chR: 2, chM: 1, chN: 1, rump: 2, ki: 2, gec: 2, kids: 1, war: 1, kurz: 1, gelb: 1, lit: 1, vord: 1, flur: 1 };
 const NOVR = n => n === 3 ? N3 : n === 2 ? N2 : {};
 const cfgDefault = (it, n) => it.dep ? (it.dep === 1 ? TABLE[n][1] : it.dep === 2 ? TABLE[n][2] : it.dep === 4 ? (n === 3 ? 4 : 3) : TABLE[n][3]) : (NOVR(n)[it.k] !== undefined ? NOVR(n)[it.k] : it.def);
 const PERS = ['p1','p2','p3','p4','p5','p6'];
@@ -304,10 +306,11 @@ function ask(pi, spec) {
   if (MODE !== 'host' || pi === ME) return dlg(spec);
   return new Promise(res => { const id = ++askSeq; PEND[id] = { pi, spec, res }; sendTo(pi, { t: 'ask', id, spec }); });
 }
-async function choose(title, text, items, cancel = true) {
+async function choose(title, text, items, cancel = true, pi) {
+  if (pi === undefined) pi = who();
   const spec = { t: 'choose', title, text, items: items.map(i => ({ label: i.label, dis: !!i.dis })), cancel };
   for (let tries = 0; tries < 5; tries++) {
-    const r = await ask(who(), spec);
+    const r = await ask(pi, spec);
     if ((r === null || r === undefined) && cancel) return null;
     if (Number.isInteger(r) && r >= 0 && r < items.length && !items[r].dis) return items[r].value;
   }
@@ -324,7 +327,7 @@ async function pickCards(title, text, cards, n, cancel = false, tags = []) {
   return cancel ? null : cards.slice(0, n);
 }
 const info = (title, html, btn = 'Weiter') => ask(who(), { t: 'info', title, html, btn });
-const choosePlayer = (title, text, list, cancel = true) => choose(title, text, list.map(p => ({ label: p.name, value: p })), cancel);
+const choosePlayer = (title, text, list, cancel = true) => S && S.duel && list.length === 1 ? Promise.resolve(list[0]) : choose(title, text, list.map(p => ({ label: p.name, value: p })), cancel);
 const claimAsk = async () => { const v = await choose('Was sagst du an?', 'Die Karte kommt verdeckt in die Diss. Du darfst lügen – oder gar nichts sagen. Mit „Abbrechen“ bleibt die Karte auf deiner Hand.', [...[1, 0, -2].map(v => ({ label: fmt(v), value: v })), { label: 'Nichts sagen', value: 'x' }], true); if (v === null) return undefined; return v === 'x' ? null : v; };
 const cl = v => v === null ? '?' : fmt(v);
 const idx = p => S.players.indexOf(p);
@@ -725,9 +728,9 @@ const FXP = {
   async announce(a) {
     const p = PV(a.pi), claim = a.claim; SFX.ding();
     const cls = claim === null ? 'x' : claim > 0 ? 'p' : claim < 0 ? 'm' : 'z';
-    fxShow(`${avOf(p)}<div class="who">${esc(p.name)} schreibt${a.sunk ? ' ganz unten' : ''} in die Diss:</div>
+    fxShow(`${avOf(p)}<div class="who">${a.to ? `${esc(p.name)} wichtelt ${a.to} eine Karte zu 🎁 und sagt:` : `${esc(p.name)} schreibt${a.sunk ? ' ganz unten' : ''} in ${a.own ? 'die eigene' : 'die'} Diss:`}</div>
       <div class="val ${cls}">${claim === null ? '… sagt nichts.' : fmt(claim)}</div>
-      <div class="timer"><i style="animation-duration:${FX(5000)}ms"></i></div><p>Gut merken – die Ansage wird nirgends notiert. <span style="opacity:.7">(Tippen zum Überspringen)</span></p>`, 'ann');
+      <div class="timer"><i style="animation-duration:${FX(5000)}ms"></i></div><p>${a.to ? 'Gleich wird entschieden: annehmen oder zurückschieben?' : 'Gut merken – die Ansage wird nirgends notiert.'} <span style="opacity:.7">(Tippen zum Überspringen)</span></p>`, 'ann');
     await tapOrWait(5000); fxHide();
   },
   async played(a) {
@@ -806,12 +809,13 @@ const viewFor = v => ({
   v, players: S.players.map((q, i) => ({ name: q.name, av: q.av, fired: q.fired, sunk: q.sunk, n: q.hand.length, abm: q.abm.length, role: (q.fired || i === v) ? q.role : null, pers: i === v ? q.pers : null, off: MODE === 'host' && i !== ME && !NET.byToken[q.token] })),
   turn: S.turn, draw: S.draw.length, thesis: S.thesis.length, discard: S.discard.length, target: S.target, house: S.house, log: S.log.slice(0, 40),
   fireAt: S.fireAt || 3, acted: !!S.acted, busy: !!S.busy, phase: S.phase, over: !!S.winner, hand: v >= 0 && S.players[v] ? S.players[v].hand.map(c => ({ id: c.id, k: c.k })) : [],
-  cakes: S.st && S.st.cake ? S.players.map((q, i) => S.st.cake[i] || 0) : [], el: S.t0 ? Date.now() - S.t0 : 0
+  cakes: S.st && S.st.cake ? S.players.map((q, i) => S.st.cake[i] || 0) : [], el: S.t0 ? Date.now() - S.t0 : 0,
+  duel: !!S.duel, dth: S.duel ? S.dth.map(d => ({ n: d.length, cs: d.reduce((s, e) => s + (e.claim || 0), 0) })) : null
 });
 function sync(hiddenLocal) {
   if (!S) return;
   if (MODE === 'host') { S.players.forEach((q, i) => { if (i !== ME) sendTo(i, { t: 'view', v: viewFor(i) }); }); const sv = Object.keys(NET.spect).length ? viewFor(-1) : null; Object.keys(NET.spect).forEach(t => { const c = NET.byToken[t]; if (c) c.send({ t: 'view', v: sv }); }); VW = viewFor(ME); }
-  else VW = viewFor(hiddenLocal ? -1 : S.turn);
+  else VW = viewFor(hiddenLocal || S._hide ? -1 : S.turn);
   render();
 }
 
@@ -844,10 +848,17 @@ function mountCfg(getN, memFn) {
   return {
     vals, sum, refresh: () => { fillCfg(true); draw(); },
     kreativ: () => (vals.kopf || vals.res) ? [$('tJ').value.trim() || 'Eigene Aktion – gemeinsam festlegen.', $('tR').value.trim() || 'Eigene Aktion – gemeinsam festlegen.'] : null,
-    remember: () => { try { const m = {}; CFG_ITEMS.forEach(it => { if (!it.dep) m[it.k] = vals[it.k]; }); const all = JSON.parse(localStorage.getItem('dip-cfg2')) || {}; all[Math.max(2, Math.min(8, getN()))] = m; localStorage.setItem('dip-cfg2', JSON.stringify(all)); } catch (e) {} }
+    apply: o => { Object.keys(o).forEach(k => { if (k in vals) vals[k] = o[k]; }); draw(); }, defaults: () => { fillCfg(false); draw(); },
+    remember: () => { if ($('optDuel') && $('optDuel').checked) return; try { const m = {}; CFG_ITEMS.forEach(it => { if (!it.dep) m[it.k] = vals[it.k]; }); const all = JSON.parse(localStorage.getItem('dip-cfg2')) || {}; all[Math.max(2, Math.min(8, getN()))] = m; localStorage.setItem('dip-cfg2', JSON.stringify(all)); } catch (e) {} }
   };
 }
-const cfgHtml = `<label class="chk"><input type="checkbox" id="optL"> Spezialrolle „Arbeitslos“ (ersetzt eine Promovierenden-Rolle)</label>
+function wireDuel(C, getN) {
+  const upd = () => { const two = getN() === 2; $('duelRow').hidden = !two; if (!two && $('optDuel').checked) { $('optDuel').checked = false; } $('optL').closest('label').hidden = two; };
+  $('optDuel').onchange = () => { if ($('optDuel').checked) C.apply(DUEL); else C.defaults(); };
+  upd(); return upd;
+}
+const cfgHtml = `<label class="chk" id="duelRow" hidden><input type="checkbox" id="optDuel"> <b>Duell-Modus</b> – jede:r schreibt eine eigene Diss, Karten werden gewichtelt (statt verdeckter Rolle)</label>
+  <label class="chk"><input type="checkbox" id="optL"> Spezialrolle „Arbeitslos“ (ersetzt eine Promovierenden-Rolle)</label>
   <label>Unbefristete Stelle – eure Hausregel (optional)<input id="optU" placeholder="z. B. Wer Kaffee holt, muss allen einen mitbringen."></label>
   <details class="cfg" id="cfg"><summary>Kartenanzahl &amp; Zahlen anpassen</summary><div id="cfgBody"></div>
     <div id="kreativ" hidden class="names" style="margin-top:8px"><input id="tJ" placeholder="Regel für „In Jesus’ Kopf“"><input id="tR" placeholder="Regel für „Research Stay“"></div>
@@ -961,22 +972,24 @@ function localSetup() {
   $('names').onclick = async e => { const b = e.target.closest('.avb'); if (!b) return; const i = +b.dataset.i, nm = curNames()[i]; const a = await pickAvatar(avFor(i, nm), nm); if (a) { avSel[i] = a; b.innerHTML = avHtml(a, nm); } };
   names();
   const C = mountCfg(() => +$('np').value, n => loadMem(n));
-  $('np').onchange = () => { names(); C.refresh(); };
+  const updDuel = wireDuel(C, () => +$('np').value);
+  $('np').onchange = () => { names(); C.refresh(); updDuel(); };
   $('back').onclick = startScreen;
   $('go').onclick = () => {
     if (!C.sum()) return;
     const nm = curNames().map((x, i) => x.trim() || DEFNAMES[i]);
     C.remember();
-    start(nm, $('optL').checked, $('optU').value.trim(), C.kreativ(), { ...C.vals }, nm.map((x, i) => avFor(i, x)));
+    start(nm, $('optL').checked, $('optU').value.trim(), C.kreativ(), { ...C.vals, duel: nm.length === 2 && $('optDuel').checked }, nm.map((x, i) => avFor(i, x)));
   };
 }
 function start(names, optL, house, kreativ, cfg, avs, tokens) {
   const n = names.length;
   cfg = cfg || Object.fromEntries(CFG_ITEMS.map(it => [it.k, cfgDefault(it, n)]));
   const nb = Math.max(1, Math.min(cfg.B, n - 1)), na = n - nb, target = cfg.target;
-  const two = n === 2;
+  const two = n === 2, duel = two && !!cfg.duel;
   let roles = shuffle([...Array(na).fill('A'), ...Array(nb).fill('B')]), hiddenRole = null;
   if (two) { roles = shuffle(['A', 'A', 'B']); hiddenRole = roles.pop(); optL = false; }
+  if (duel) { roles = ['A', 'A']; hiddenRole = null; }
   if (optL) roles[roles.indexOf('A')] = 'L';
   const mk = k => ({ id: ++uid, k });
   const deck = [];
@@ -987,9 +1000,10 @@ function start(names, optL, house, kreativ, cfg, avs, tokens) {
   const setupArgs = { names, optL, house, kreativ, cfg, avs, tokens };
   S = { setupArgs, roomKey: MODE === 'host' ? roomKey() : null, online: MODE === 'host', code: NET.code, hostTok: MODE === 'host' ? myToken() : null, uid0: uid,
         players: names.map((name, i) => ({ name, token: tokens ? tokens[i] : null, role: roles[i], pers: pp[i % pp.length], av: (avs && avs[i]) || avKey(name) || 'gast', hand: deck.splice(0, cfg.hand), abm: [], shields: 0, fired: false, sunk: false })),
-        cfg, fireAt: cfg.fireAt, handN: cfg.hand, draw: deck, thesis: [], discard: [], turn: Math.floor(Math.random() * n), target, house, kreativ, log: [], winner: null, phase: 'roles', ri: 0, two, hiddenRole };
+        cfg, fireAt: cfg.fireAt, handN: cfg.hand, draw: deck, thesis: [], discard: [], turn: Math.floor(Math.random() * n), target, house, kreativ, log: [], winner: null, phase: duel ? 'play' : 'roles', ri: 0, two: two && !duel, hiddenRole, duel, dth: duel ? [[], []] : null };
   log(`Neues Spiel mit ${n} Personen. Ziel der Diss: ${target}.`);
-  if (two) log('Zu zweit: Eine dritte Rolle liegt verdeckt in der Mitte – vielleicht gibt es gar keine:n Betrüger:in.');
+  if (two && !duel) log('Zu zweit: Eine dritte Rolle liegt verdeckt in der Mitte – vielleicht gibt es gar keine:n Betrüger:in.');
+  if (duel) log('Duell! Jede:r schreibt eine eigene Diss. Am Ende jedes Zuges wird eine Diss-Karte gewichtelt.');
   KNOWN = {}; LASTTURN = null;
   loop();
 }
@@ -1018,11 +1032,12 @@ async function loop() {
     }
   }
   if (S !== myS) return;
+  if (S.duel && !S.turnNo) { sync(true); await fx('shuffle', { total: S.draw.length + 6, np: 2 }); fx('toast', { text: '⚔️ Duell! Wer zuerst eine bestandene Diss einreicht, bekommt die Stelle. Am Ende jedes Zuges wird gewichtelt.' }); }
   if (S.phase === 'roles' && S.two) fx('toast', { text: '🂠 Zu zweit: Die dritte Rolle liegt verdeckt in der Mitte – vielleicht gibt es gar keine:n Betrüger:in!' });
   S.phase = 'play'; if (!S.t0) S.t0 = Date.now(); S.st = S.st || {}; scheduleCake();
   scheduleWalk(true);
   while (!S.winner) {
-    sel = null; S.acted = false; S.noDraw = false; S.busy = false; S.turnNo = (S.turnNo || 0) + 1; if (NET.timer || TIMER) stopTimerAll(); save();
+    sel = null; S.acted = false; S.noDraw = false; S.busy = false; S._hide = false; S.turnNo = (S.turnNo || 0) + 1; if (NET.timer || TIMER) stopTimerAll(); save();
     if (MODE === 'local') { sync(true); await passTo(P(), 'Als Nächstes ist dran'); }
     sync();
     await new Promise(r => S._done = r);
@@ -1061,7 +1076,7 @@ function renderMobile(V, o) {
   $('app').innerHTML = `
   <section class="mtop">
     <div class="mplayers">${seatsOthers.map(chip).join('')}</div>
-    <div class="mpiles">${pile('pDraw', V.draw, 'Stapel')}${pile('pDiss', V.thesis, 'Diss')}${pile('pAbl', V.discard, 'Ablage', 1)}<div class="mgoal"><small>Ziel</small><b>${V.target}</b></div><span class="clk mclock"></span><div class="mgoal mfire" title="Abmahnungen bis zur Kündigung"><small>Kündigung</small><b>${V.fireAt || 3}<span class="abm">!</span></b></div></div>
+    <div class="mpiles">${pile('pDraw', V.draw, 'Stapel')}${V.duel && V.dth ? [me >= 0 ? 1 - me : 1, me >= 0 ? me : 0].map(i => pile('pD' + i, V.dth[i].n, `${i === me ? 'Du' : esc(V.players[i].name).slice(0, 8)} ${fmt(V.dth[i].cs)}`)).join('') : pile('pDiss', V.thesis, 'Diss')}${pile('pAbl', V.discard, 'Ablage', 1)}<div class="mgoal"><small>Ziel</small><b>${V.target}</b></div><span class="clk mclock"></span><div class="mgoal mfire" title="Abmahnungen bis zur Kündigung"><small>Kündigung</small><b>${V.fireAt || 3}<span class="abm">!</span></b></div></div>
     <div class="mrow">${toysHtml().replace('data-toy="timer"', 'data-toy="timer" style="order:3"')}<div class="mstatus ${myTurn && MODE !== 'local' ? 'mine' : ''}">${status}</div></div>
     ${MODE !== 'local' && me >= 0 ? rbarHtml() : ''}
     ${MODE === 'guest' && me < 0 ? '<div class="mstatus">👀 Du schaust zu – über 💬 oben kannst du mitchatten.</div>' : ''}
@@ -1085,7 +1100,7 @@ function renderMobile(V, o) {
   else if (V.busy) acts.push(`<div class="who">Zug läuft …</div>`);
   else {
     acts.push(`<div class="who">Tippe eine Karte an – groß ansehen und ausspielen.</div>`);
-    if (!V.acted && mine.role !== 'B') acts.push(`<button id="aSub" class="subbtn">Rolle zeigen &amp; Diss einreichen</button>`);
+    if (!V.acted && mine.role !== 'B') acts.push(`<button id="aSub" class="subbtn">${V.duel ? 'Eigene Diss einreichen' : 'Rolle zeigen &amp; Diss einreichen'}</button>`);
   }
   $('acts').innerHTML = acts.join('');
   if ($('aSub')) $('aSub').onclick = () => intent({ a: 'sub' });
@@ -1114,7 +1129,8 @@ function render() {
     ${me >= 0 && mine ? seat(me, 50, 104).replace('class="seat ', 'class="seat self ') : ''}
     <div class="center">
       <div class="pile"><div class="stack deep" id="pDraw">${V.draw ? `<img src="${BACK}" alt="">` : '<div class="empty"></div>'}<span class="n">${V.draw}</span></div><div class="lbl">Stapel</div></div>
-      <div class="pile"><div class="stack deep" id="pDiss">${V.thesis ? `<img src="${BACK}" alt="">` : '<div class="empty"></div>'}<span class="n">${V.thesis}</span></div><div class="lbl">Diss</div></div>
+      ${V.duel && V.dth ? [me >= 0 ? 1 - me : 1, me >= 0 ? me : 0].map(i => `<div class="pile dpile"><div class="stack deep" id="pD${i}">${V.dth[i].n ? `<img src="${BACK}" alt="">` : '<div class="empty"></div>'}<span class="n">${V.dth[i].n}</span></div><div class="lbl">${i === me ? 'Deine Diss' : 'Diss ' + esc(V.players[i].name)}<small>Ansagen ${fmt(V.dth[i].cs)}</small></div></div>`).join('')
+        : `<div class="pile"><div class="stack deep" id="pDiss">${V.thesis ? `<img src="${BACK}" alt="">` : '<div class="empty"></div>'}<span class="n">${V.thesis}</span></div><div class="lbl">Diss</div></div>`}
       <div class="pile"><div class="stack" id="pAbl">${V.discard ? `<img src="${BACK}" alt="" style="transform:rotate(8deg)">` : '<div class="empty"></div>'}<span class="n">${V.discard}</span></div><div class="lbl">Ablage</div></div>
       <div class="ledger"><h3 class="chalk">Ziel der Diss: <span class="sum" style="font-size:inherit">${V.target}</span></h3>${MODE !== 'local' && V.phase === 'play' && !myTurn ? `<div class="sum" style="color:var(--dim)">${esc(tp.name)} ist am Zug …</div>` : ''}${MODE === 'guest' && me < 0 ? '<div class="sum">👀 Du schaust zu – oben über 💬 kannst du mitchatten.</div>' : ''}</div>
       ${V.house ? `<div class="house">∞ Unbefristete Stelle: ${esc(V.house)}</div>` : ''}
@@ -1141,7 +1157,7 @@ function render() {
     if (!c) acts.push(`<div class="who">Tippe eine Karte an.</div>`);
     else if (isTh(c)) acts.push(`<button class="pri" id="aTh">„${esc(d.n)}“ in die Diss schreiben</button>`);
     else acts.push(`<button class="pri" id="aAct">„${esc(d.n)}“ ausspielen</button>`);
-    if (!V.acted && mine.role !== 'B') acts.push(`<button id="aSub" style="margin-top:14px;font-size:14px;opacity:.85">Rolle zeigen &amp; Diss einreichen</button>`);
+    if (!V.acted && mine.role !== 'B') acts.push(`<button id="aSub" style="margin-top:14px;font-size:14px;opacity:.85">${V.duel ? 'Eigene Diss einreichen' : 'Rolle zeigen &amp; Diss einreichen'}</button>`);
   }
   if (c) acts.push(`<button class="zbtn" data-z="${IMG(d.img)}" style="align-self:flex-start">🔍 Karte groß ansehen</button>`);
   $('acts').innerHTML = acts.join('');
@@ -1170,6 +1186,7 @@ async function run(fn, actCard) {
   if (actCard && !S._flown) await fx('fly', { from: { h: S.turn, cid: actCard.id }, to: { pile: 'pAbl' }, img: IMG(D[actCard.k].img), place: 1 });
   sel = null; S.acted = true;
   checkEnd();
+  if (!S.winner && S.duel) { await wichtel(P()); checkEnd(); }
   if (!S.winner && !S.noDraw) fill(P());
   checkEnd(); S.busy = false; save(); S._done && S._done();
 }
@@ -1186,6 +1203,11 @@ function intoThesis(p, c, claim) {
 async function toThesis(p, c) {
   const v = await claimAsk(), pi = idx(p);
   if (v === undefined) return false;
+  if (S.duel) {
+    S._flown = true; await fx('fly', { from: { h: pi, cid: c.id }, to: { pile: 'pD' + pi }, img: BACK, ms: 560, place: 1 });
+    removeFromHand(p, c); S.dth[pi].push({ c, claim: v, by: p.name, bi: pi }); log(`${p.name} schreibt in die eigene Diss.`); sync();
+    await fx('announce', { pi, claim: v, own: true }); return;
+  }
   S._flown = true; await fx('fly', { from: { h: pi, cid: c.id }, to: { pile: 'pDiss' }, img: BACK, ms: 560, place: 1 });
   const sunk = p.sunk; removeFromHand(p, c); intoThesis(p, c, v); sync();
   await fx('announce', { pi, claim: v, sunk, ver: Math.floor(Math.random() * 5) });
@@ -1211,6 +1233,12 @@ async function checkFire(p) {
 }
 function checkEnd() {
   if (S.winner) return;
+  if (S.duel) {
+    const f = S.players.find(p => p.fired);
+    if (f) { const w = opp(f); duelWinner(idx(w), 'fired', `${f.name} ist gefeuert – ${w.name} bekommt die Stelle!`); }
+    else if (!S.draw.length) { const a = dthSum(0), b = dthSum(1), w = a === b ? null : a > b ? 0 : 1; duelWinner(w, 'deck', `Der Stapel ist leer. ${S.players[0].name}: ${fmt(a)}, ${S.players[1].name}: ${fmt(b)}. ${w === null ? 'Unentschieden – niemand bekommt die Stelle.' : S.players[w].name + ' hat die bessere Diss.'}`); }
+    return;
+  }
   if (S.two) {   // 2 players: whoever is fired reveals the truth; without a cheater nobody wins by firing or running out of time
     const f = S.players.find(p => p.fired), hasB = S.players.some(p => p.role === 'B');
     if (f) S.winner = f.role === 'B' ? { side: 'A', kind: 'fired', why: `${f.name} war die Arbeitszeitbetrüger:in und ist gefeuert.` }
@@ -1226,9 +1254,16 @@ function checkEnd() {
 }
 async function submit() {
   const p = P(), myS = S;
-  const ok = await choose('Diss einreichen?', `${esc(p.name)} zeigt die eigene Rolle und reicht ein. Die Diss wird aufgedeckt: Erreicht sie ${S.target}, gewinnen die Promovierenden, sonst die Arbeitszeitbetrüger:innen.`, [{ label: 'Ja, einreichen', value: true }]);
+  const ok = await choose('Diss einreichen?', S.duel ? `Deine Diss wird aufgedeckt: Erreicht sie ${S.target}, bekommst du die Stelle – sonst ${esc(opp(p).name)}.` : `${esc(p.name)} zeigt die eigene Rolle und reicht ein. Die Diss wird aufgedeckt: Erreicht sie ${S.target}, gewinnen die Promovierenden, sonst die Arbeitszeitbetrüger:innen.`, [{ label: 'Ja, einreichen', value: true }]);
   if (S !== myS) return;
   if (!ok) { S.busy = false; return sync(); }
+  if (S.duel) {
+    const pi = idx(p), sum = dthSum(pi), ok = sum >= S.target, o = opp(p);
+    log(`${p.name} reicht die eigene Diss ein: ${fmt(sum)} von ${S.target}.`);
+    await fx('submit', { pi, rn: 'Duell', cards: S.dth[pi].map(t => ({ k: t.c.k, claim: t.claim })), target: S.target, sum, ok });
+    duelWinner(ok ? pi : idx(o), 'submit', ok ? `${p.name} reicht mit ${fmt(sum)} ein – bestanden! Die Stelle gehört ${p.name}.` : `${p.name} reicht mit nur ${fmt(sum)} von ${S.target} ein – durchgefallen. ${o.name} bekommt die Stelle.`);
+    save(); S._done && S._done(); return;
+  }
   const sum = S.thesis.reduce((a, t) => a + val(t.c.k), 0);
   log(`${p.name} (${roleName(p)}) reicht die Diss ein: ${fmt(sum)} von ${S.target}.`);
   await fx('submit', { pi: idx(p), rn: roleName(p), cards: S.thesis.map(t => ({ k: t.c.k, claim: t.claim })), target: S.target, sum, ok: sum >= S.target });
@@ -1237,7 +1272,81 @@ async function submit() {
     : noB ? { side: 'N', kind: 'submit', why: `Eingereicht mit nur ${fmt(sum)} von ${S.target}. Durchgefallen – und es gab gar keine:n Betrüger:in. Niemand gewinnt.` } : { side: 'B', kind: 'submit', why: `Eingereicht mit nur ${fmt(sum)} von ${S.target}. Durchgefallen.` };
   save(); S._done && S._done();
 }
+/* ---------- Duell ---------- */
+const dthSum = i => S.dth[i].reduce((s, e) => s + val(e.c.k), 0);
+const opp = p => S.players.find(q => q !== p);
+async function wichtel(p) {
+  const pi = idx(p), o = opp(p), oi = idx(o), ths = p.hand.filter(isTh);
+  if (!ths.length) { log(`${p.name} hat keine Diss-Karte zum Wichteln.`); fx('toast', { text: `${p.name} hat keine Diss-Karte zum Wichteln.` }); return; }
+  S.busy = true; sync();
+  const [c] = await pickCards('🎁 Wichteln', `Zum Ende deines Zuges schiebst du ${esc(o.name)} eine Diss-Karte verdeckt rüber – mit einer Ansage. ${esc(o.name)} entscheidet: annehmen (in die eigene Diss) oder zurückschieben (in deine Diss).`, ths, 1);
+  const claim = await choose('🎁 Was sagst du an?', `Lügen ist erlaubt – aber wer beim Lügen mit einer Chefkontrolle erwischt wird, bekommt eine Abmahnung.`, [1, 0, -2].map(v => ({ label: fmt(v), value: v })), false);
+  const v = claim === null || claim === undefined ? val(c.k) : claim;
+  S._flown = true; await fx('fly', { from: { h: pi, cid: c.id }, to: { p: oi }, img: BACK, ms: 520 });
+  removeFromHand(p, c); sync();
+  await fx('announce', { pi, claim: v, to: o.name });
+  log(`${p.name} wichtelt ${o.name} eine Karte zu: „${fmt(v)}“.`);
+  if (MODE === 'local') { S._hide = true; sync(); await passTo(o, `${esc(p.name)} wichtelt dir eine Karte zu: „${fmt(v)}“`); }
+  const ch = o.hand.find(x => D[x.k].fx === 'chef');
+  const dest = async (to, txt) => { await fx('fly', { from: { p: oi }, to: { pile: 'pD' + idx(to) }, img: BACK, ms: 480, place: 1 }); S.dth[idx(to)].push({ c, claim: v, by: p.name, bi: pi, gift: 1 }); log(txt); sync(); fx('toast', { text: txt }); };
+  let r = await choose(`🎁 ${esc(p.name)} sagt: „${fmt(v)}“`, `Die Karte liegt verdeckt vor dir. Glaubst du ${esc(p.name)}?${ch ? ' Du kannst vorher auch eine Chefkontrolle abwerfen und heimlich nachsehen – wer gelogen hat, bekommt eine Abmahnung.' : ''}`,
+    [{ label: 'Ich glaub dir – in meine Diss', value: 'acc' }, { label: `Behalt’s selbst – in die Diss von ${p.name}`, value: 'back' }, ...(ch ? [{ label: '🔍 Chefkontrolle: erst nachsehen', value: 'chk' }] : [])], false, oi);
+  if (r === 'chk' && ch) {
+    removeFromHand(o, ch); S.discard.push(ch); sync();
+    await fx('played', { pi: oi, k: ch.k, text: `${o.name} kontrolliert die gewichtelte Karte!` });
+    const lie = val(c.k) !== v;
+    await ask(oi, { t: 'info', title: lie ? 'Erwischt! 🚨' : 'Stimmt tatsächlich.', html: `<div class="opts" style="justify-content:center"><div class="card"><img src="${IMG(D[c.k].img)}" alt=""></div></div><p>${lie ? `Angesagt war „${fmt(v)}“. ${esc(p.name)} bekommt eine Abmahnung und die Karte zurück in die eigene Diss.` : `Die Ansage „${fmt(v)}“ war ehrlich. Jetzt entscheidest du.`}</p>`, btn: 'Weiter' });
+    if (lie) { await dest(p, `Gelogen! Die Karte war nicht „${fmt(v)}“ – sie geht zurück in die Diss von ${p.name}.`); await giveAbm(o, p, { id: 0, k: 'abm' }, { p: oi }); return; }
+    fx('toast', { text: `${p.name} war ehrlich.` });
+    r = await choose(`🎁 „${fmt(v)}“ – ehrlich`, 'Annehmen oder zurückschieben?', [{ label: 'In meine Diss', value: 'acc' }, { label: `In die Diss von ${p.name}`, value: 'back' }], false, oi);
+  }
+  if (r === 'back') await dest(p, `${o.name} schiebt die Karte zurück – sie landet in der Diss von ${p.name}.`);
+  else await dest(o, `${o.name} nimmt die Karte an – sie landet in der eigenen Diss.`);
+}
+async function chooseDiss(p, title, min = 1) {
+  const o = opp(p), it = [{ label: 'Deine eigene Diss', value: p, dis: S.dth[idx(p)].length < min }, { label: `Die Diss von ${o.name}`, value: o, dis: S.dth[idx(o)].length < min }];
+  if (it.every(x => x.dis)) return null;
+  return choose(title, 'Welche Diss?', it);
+}
+async function duelAction(p, c) {
+  const fx_ = D[c.k].fx, nm = D[c.k].n, pi = idx(p), o = opp(p), handRef = { h: pi, cid: c.id };
+  const discardIt = async (text) => { S._flown = true; await fx('fly', { from: handRef, to: { pile: 'pAbl' }, img: IMG(D[c.k].img), place: 1 }); removeFromHand(p, c); S.discard.push(c); sync(); await fx('played', { pi, k: c.k, text }); };
+  if (fx_ === 'chef') {
+    const w = await chooseDiss(p, nm); if (!w) { await info(nm, '<p>Beide Disses sind noch leer – nichts zu kontrollieren.</p>'); return false; }
+    const wi = idx(w); await discardIt(`Kontrolle der Diss von ${w === p ? p.name : o.name}!`);
+    const d = S.dth[wi], top = shuffle(d.splice(-Math.min(3, d.length)));
+    const claims = top.map(t => ({ claim: t.claim, by: t.by, bi: t.bi, gift: t.gift })).reverse();
+    const lies = top.filter(t => t.gift && t.bi !== wi && t.bi !== pi && t.claim !== null && val(t.c.k) !== t.claim && !t.chk);
+    top.forEach(t => { t.chk = 1; });
+    const ord = await pickCards(nm, `Die obersten ${top.length} Karten der Diss von ${esc(w.name)} – in zufälliger Reihenfolge. Tippe sie in der neuen Reihenfolge an: die erste kommt ganz nach oben.${lies.length ? `<br><b style="color:#ffb3b3">Darunter ist eine gewichtelte Karte mit falscher Ansage – ${esc(o.name)} hat gelogen!</b>` : ''}`, top.map(t => t.c), top.length);
+    const back = ord.map(cc => top.find(t => t.c === cc)).reverse(); back.forEach((t, i) => Object.assign(t, claims[claims.length - back.length + i] || {}));
+    d.push(...back); log(`${p.name} kontrolliert die Diss von ${w.name}.`);
+    if (lies.length) { log(`Erwischt: ${o.name} hat beim Wichteln gelogen.`); await giveAbm(p, o, { id: 0, k: 'abm' }, { p: pi }); }
+    return;
+  }
+  if (fx_ === 'ki') {
+    const w = await chooseDiss(p, nm); if (!w) { await info(nm, '<p>Beide Disses sind noch leer.</p>'); return false; }
+    await discardIt(`Die obersten 2 Karten der Diss von ${w.name} fliegen raus – ungesehen.`);
+    const g = S.dth[idx(w)].splice(-2); S.discard.push(...g.map(t => t.c)); log(`${p.name} löscht ${g.length} Karte(n) aus der Diss von ${w.name}.`); return;
+  }
+  if (fx_ === 'vord') {
+    const ths = p.hand.filter(x => x !== c && isTh(x)), w = ths.length ? await chooseDiss(p, nm, 4) : null;
+    if (!w) { const how = await choose(nm, `Tauschen geht nur mit einer Diss-Karte auf der Hand und einer Diss mit mindestens 4 Karten. Stattdessen als 0 in die eigene Diss schreiben?`, [{ label: 'Als 0 in die eigene Diss', value: 't' }]); return how ? await toThesis(p, c) : false; }
+    const pick = await pickCards('Welche Karte drängelt sich vor?', `Sie kommt verdeckt an die 4. Stelle von oben in die Diss von ${esc(w.name)}.`, ths, 1, true); if (!pick || !pick.length) return false;
+    await discardIt(`Eine Karte drängelt sich in die Diss von ${w.name}.`);
+    const e = S.dth[idx(w)][S.dth[idx(w)].length - 4], old = e.c; removeFromHand(p, pick[0]); p.hand.push(old); e.c = pick[0]; e.chk = 0;
+    log(`${p.name} tauscht die 4. Karte der Diss von ${w.name} aus.`); sync();
+    await info('Vorgedrängelt!', `<div class="opts" style="justify-content:center"><div class="card"><img src="${IMG(D[old.k].img)}" alt=""></div></div><p>Diese Karte lag an Stelle 4 und ist jetzt auf deiner Hand.</p>`); return;
+  }
+  if (fx_ === 'flur') {
+    await discardIt(`${p.name} hört sich im Flur um – und erfährt, was ${o.name} auf der Hand hat.`);
+    await info('Flurfunk', `<p>Die Handkarten von ${esc(o.name)}:</p><div class="opts">${o.hand.map(x => `<div class="card"><img src="${IMG(D[x.k].img)}" alt=""></div>`).join('') || '<p>(keine)</p>'}</div>`); log(`${p.name} spielt „Flurfunk“ und sieht die Hand von ${o.name}.`); return;
+  }
+  return 'default';
+}
+function duelWinner(pi, kind, why) { S.winner = { side: pi === null ? 'N' : 'A', kind, why, wpi: pi }; }
 async function playAction(p, c) {
+  if (S.duel && c) { const r = await duelAction(p, c); if (r !== 'default') return r; }
   const fx_ = D[c.k].fx, nm = D[c.k].n, pi = idx(p);
   const opp = others(p);
   const handRef = { h: pi, cid: c.id };
@@ -1336,14 +1445,15 @@ async function playAction(p, c) {
 
 /* ---------- end screen ---------- */
 function endScreen(X) {
+  if (X.duel && Array.isArray(X.dth)) X.thesis = [...X.dth[0], ...X.dth[1]];
   const w = X.winner, sum = X.thesis.reduce((a, t) => a + val(t.c.k), 0);
   if (w.side !== 'N') confetti(w.side === 'A' ? ['#f2c94c', '#7fd88f', '#f3efe6'] : ['#c8102e', '#ff8fa3', '#f2c94c'], 2600);
   const byName = nm => X.players.find(q => q.name === nm);
   const st = Object.fromEntries(X.players.map(q => [q.name, { n: 0, lies: 0, plus: 0, minus: 0, silent: 0 }]));
   X.thesis.forEach(t => { const s = st[t.by]; if (!s) return; const v = val(t.c.k); s.n++; if (v > 0) s.plus++; if (v < 0) s.minus++; if (t.claim === null) s.silent++; else if (t.claim !== v) s.lies++; });
   const team = q => q.role === 'L' ? 'L' : q.role;
-  const won = q => (w.side === 'A' && q.role !== 'B') || (w.side === 'B' && q.role === 'B');
-  const badge = q => q.role === 'A' ? '<span class="badge A">∀ Promovierende:r</span>' : q.role === 'B' ? '<span class="badge B">∅ Betrüger:in</span>' : '<span class="badge L">♣ Arbeitslos</span>';
+  const won = q => X.duel ? X.players.indexOf(q) === w.wpi : (w.side === 'A' && q.role !== 'B') || (w.side === 'B' && q.role === 'B');
+  const badge = q => X.duel ? '<span class="badge A">⚔️ Duell</span>' : q.role === 'A' ? '<span class="badge A">∀ Promovierende:r</span>' : q.role === 'B' ? '<span class="badge B">∅ Betrüger:in</span>' : '<span class="badge L">♣ Arbeitslos</span>';
   const pcard = (q, i) => { const s = st[q.name];
     return `<div class="pc ${team(q)} ${q.fired ? 'out' : ''}" style="animation-delay:${i * 70}ms">${won(q) ? '<span class="crown">👑</span>' : ''}${avOf(q)}${q.fired ? '<span class="fired">gefeuert</span>' : ''}
       <b>${esc(q.name)}</b>${badge(q)}<div class="st">${s.n} Diss-Karte${s.n === 1 ? '' : 'n'} · ${s.lies} Lüge${s.lies === 1 ? '' : 'n'}${s.minus ? ` · ${s.minus}× −2` : ''}</div></div>`; };
@@ -1362,20 +1472,23 @@ function endScreen(X) {
   if (X.dur) { const m = DAYSTART + X.dur / 60000 * CLOCKSPEED; if (m >= 24 * 60) aw.push(`<div class="aw"><span class="ic">🦉</span><div><b>Nachtschicht-Orden</b><small>Alle · bis ${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')} Uhr im Büro geblieben</small></div></div>`); }
   const fired = X.players.filter(q => q.fired); if (fired.length) aw.push(`<div class="aw"><span class="ic">📮</span>${avOf(fired[0])}<div><b>Post von der Personalabteilung</b><small>${fired.map(q => esc(q.name)).join(', ')} · gefeuert</small></div></div>`);
   const pct = Math.max(0, Math.min(100, sum / X.target * 100));
-  const diss = X.thesis.map((t, i) => { const v = val(t.c.k), q = byName(t.by), lie = t.claim !== null && t.claim !== v;
+  const dissOf = list => list.map((t, i) => { const v = val(t.c.k), q = byName(t.by), lie = t.claim !== null && t.claim !== v;
     return `<div class="de ${lie ? 'lie' : ''}" style="animation-delay:${i * 40}ms"><img class="cimg" src="${IMG(D[t.c.k].img)}" alt="${esc(D[t.c.k].n)}">
-      <div class="by">${q ? avOf(q) : ''}${esc(t.by)}</div><div class="said">sagte <b>${cl(t.claim)}</b></div>${lie ? '<span class="tagl">gelogen!</span>' : t.claim === null ? '' : '<span class="tagt">ehrlich</span>'}</div>`; }).join('');
+      <div class="by">${q ? avOf(q) : ''}${esc(t.by)}</div><div class="said">sagte <b>${cl(t.claim)}</b></div>${t.gift ? '<span class="tagg">🎁 gewichtelt</span>' : ''}${lie ? '<span class="tagl">gelogen!</span>' : t.claim === null ? '' : '<span class="tagt">ehrlich</span>'}</div>`; }).join('');
+  const diss = dissOf(X.thesis);
   const btns = MODE === 'host' ? '<button data-lobby>Zurück in die Lobby</button><button class="pri" data-again>Gleiche Runde nochmal</button>'
     : MODE === 'guest' ? '<span style="color:var(--dim);align-self:center">Die Gastgeber:in kann gleich eine neue Runde starten.</span><button data-leave>Raum verlassen</button>'
     : '<button data-new>Neues Spiel einrichten</button><button class="pri" data-again>Gleiche Runde nochmal</button>';
   const hid = X.hiddenRole ? `<div class="hiddenrole">🂠 Die verdeckte dritte Rolle war: <b>${X.hiddenRole === 'B' ? '∅ Arbeitszeitbetrüger:in' : '∀ Promovierende:r'}</b>${X.hiddenRole === 'B' ? ' – es gab also gar keine:n Betrüger:in am Tisch.' : '.'}</div>` : '';
   show(`<div class="endhead ${w.side}"><span class="bgsym" style="left:-30px;top:-40px">${w.side === 'A' ? '∀' : w.side === 'N' ? '¬∃' : '∅'}</span><span class="bgsym" style="right:-20px;bottom:-90px">${w.side === 'A' ? 'Q.E.D.' : w.side === 'N' ? '?' : '∅'}</span>
-      <div class="sym">${w.side === 'A' ? '∀' : w.side === 'N' ? '¬∃' : '∅'}</div>${w.side === 'A' && w.kind === 'submit' ? (g => `<div class="gradebadge ${g.top ? 'top' : ''}">🎓 Note ${g.n} · ${g.t}</div>`)(gradeOf(sum, X.target)) : ''}<h2>${w.side === 'A' ? 'Die Promovierenden gewinnen!' : w.side === 'N' ? 'Niemand gewinnt!' : 'Die Arbeitszeitbetrüger:innen gewinnen!'}</h2><p>${esc(w.why)}</p>${hid}</div>
+      <div class="sym">${X.duel ? '⚔️' : w.side === 'A' ? '∀' : w.side === 'N' ? '¬∃' : '∅'}</div>${w.side === 'A' && w.kind === 'submit' ? (g => `<div class="gradebadge ${g.top ? 'top' : ''}">🎓 Note ${g.n} · ${g.t}</div>`)(gradeOf(sum, X.target)) : ''}<h2>${X.duel ? (w.wpi === null || w.wpi === undefined ? 'Unentschieden!' : `${esc((X.players[w.wpi] || {}).name || '')} bekommt die Stelle!`) : w.side === 'A' ? 'Die Promovierenden gewinnen!' : w.side === 'N' ? 'Niemand gewinnt!' : 'Die Arbeitszeitbetrüger:innen gewinnen!'}</h2><p>${esc(w.why)}</p>${hid}</div>
     <div class="endbody">
       <h3>👥 Wer war wer?</h3><div class="team">${ps.map(pcard).join('')}</div>
-      <h3>📜 Die Diss <span style="font-weight:400;color:var(--dim);font-size:15px">(unterste Karte zuerst)</span></h3>
+      ${X.duel ? X.dth.map((d, i) => { const s = d.reduce((a, t) => a + val(t.c.k), 0); return `<h3>📜 Diss von ${esc((X.players[i] || {}).name || '')} <span style="font-weight:400;color:var(--dim);font-size:15px">(unterste Karte zuerst)</span></h3>
+      <div class="score"><span class="big" style="color:${s >= X.target ? '#7fd88f' : s < 0 ? '#ff7b7b' : 'var(--chalk)'}">${fmt(s)}</span><span style="color:var(--dim)">von ${X.target}</span><div class="meter"><i style="width:${Math.max(0, Math.min(100, s / X.target * 100))}%;${s >= X.target ? 'background:#7fd88f' : ''}"></i></div></div>
+      <div class="dl">${dissOf(d) || '<p style="color:var(--dim)">Leer geblieben.</p>'}</div>`; }).join('') : `<h3>📜 Die Diss <span style="font-weight:400;color:var(--dim);font-size:15px">(unterste Karte zuerst)</span></h3>
       <div class="score"><span class="big" style="color:${sum >= X.target ? '#7fd88f' : sum < 0 ? '#ff7b7b' : 'var(--chalk)'}">${fmt(sum)}</span><span style="color:var(--dim)">von ${X.target}</span><div class="meter"><i style="width:${pct}%;${sum >= X.target ? 'background:#7fd88f' : ''}"></i></div></div>
-      <div class="dl">${diss || '<p style="color:var(--dim)">Die Diss ist leer geblieben.</p>'}</div>
+      <div class="dl">${diss || '<p style="color:var(--dim)">Die Diss ist leer geblieben.</p>'}</div>`}
       ${aw.length ? `<h3>🏆 Auszeichnungen</h3><div class="awards">${aw.join('')}</div>` : ''}
       <div class="endbtns">${btns}</div>
     </div>`);
@@ -1397,7 +1510,7 @@ function startScreen() {
   setFirePill(0);
   const resumeLocal = saved && !saved.winner && !saved.online, resumeHost = saved && !saved.winner && saved.online && saved.code;
   $('app').innerHTML = `<div class="sheet startbox" style="margin:10px auto;max-height:none">
-    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 36</small></p>
+    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 37</small></p>
     <div class="modes">
       <button class="mode" id="mHost"><span class="ic">🌐</span><b>Online-Raum eröffnen</b><small>Du bist Gastgeber:in. Die anderen treten mit Code oder Link bei – jede:r am eigenen Handy oder Laptop.</small></button>
       <button class="mode" id="mJoin"><span class="ic">🔑</span><b>Online beitreten</b><small>Mit dem Raum-Code oder dem Einladungslink.</small></button>
@@ -1415,7 +1528,7 @@ function profileScreen(kind, err) {
   const pr = myProfile(); let av = pr.av || null;
   const code = roomFromUrl();
   $('app').innerHTML = `<div class="sheet" style="margin:10px auto;max-height:none">
-    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 36</small></h2>
+    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 37</small></h2>
     ${err ? `<p class="warnbox">${esc(err)}</p>` : ''}
     <div class="setup"><label>Dein Name und Bild</label>
       <div class="nm"><button type="button" class="avb" id="pAv" title="Bild wählen"></button><input id="pName" value="${esc(pr.name || '')}" placeholder="Name" maxlength="20" autocomplete="nickname"></div>
@@ -1537,12 +1650,14 @@ function hostLobby() {
   const st = NET.settings || {};
   if (st.optL) $('optL').checked = true; if (st.house) $('optU').value = st.house;
   NET.cfgC = mountCfg(() => Math.max(2, NET.lobby.length), n => Object.assign(loadMem(n), st.cfg || {}));
+  NET.updDuel = wireDuel(NET.cfgC, () => Math.max(2, NET.lobby.length));
+  if (st.cfg && st.cfg.duel) { $('optDuel').checked = true; }
   drawLobbyList();
   $('go').onclick = () => {
     if (NET.lobby.length < 2) return;
     if (!NET.cfgC.sum()) return;
     NET.cfgC.remember();
-    NET.settings = { optL: $('optL').checked, house: $('optU').value.trim(), kreativ: NET.cfgC.kreativ(), cfg: { ...NET.cfgC.vals } };
+    NET.settings = { optL: $('optL').checked, house: $('optU').value.trim(), kreativ: NET.cfgC.kreativ(), cfg: { ...NET.cfgC.vals, duel: $('optDuel').checked } };
     hostStartGame();
   };
   lobbyChanged();
@@ -1557,7 +1672,7 @@ function drawLobbyList() {
   $('pcount').textContent = `(${n}/8)`;
   $('go').disabled = n < 2; $('go').textContent = n < 2 ? 'Noch 1 Person fehlt' : `Spiel mit ${n} starten`;
   $('plist').onclick = e => { const b = e.target.closest('.kick'); if (!b) return; const en = NET.lobby[+b.dataset.k]; if (!en) return; NET.banned = NET.banned || {}; NET.banned[en.token] = 1; const c = NET.byToken[en.token]; if (c) { c.send({ t: 'deny', msg: 'Die Gastgeber:in hat dich aus dem Raum entfernt.' }); setTimeout(() => c.close(), 300); delete NET.byToken[en.token]; } NET.lobby = NET.lobby.filter(x => x !== en); lobbyChanged(); };
-  if (NET.cfgC) NET.cfgC.refresh();
+  if (NET.cfgC) { NET.cfgC.refresh(); if (NET.updDuel) NET.updDuel(); }
 }
 function hostStartGame() {
   NET.lobby = NET.lobby.filter(e => e.token === 'host' || NET.byToken[e.token]);
@@ -1611,7 +1726,8 @@ const sPlayer = p => ({ name: sStr(p && p.name, 24), av: sAv(p && p.av), fired: 
 const sView = v => ({ v: Number.isInteger(v.v) ? v.v : -1, players: (Array.isArray(v.players) ? v.players : []).slice(0, 8).map(sPlayer), turn: sNum(v.turn), draw: sNum(v.draw), thesis: sNum(v.thesis), discard: sNum(v.discard), target: sNum(v.target), fireAt: Math.max(1, Math.min(9, sNum(v.fireAt) || 3)),
   house: sStr(v.house, 200), log: (Array.isArray(v.log) ? v.log : []).slice(0, 40).map(x => sStr(x, 300)), acted: !!v.acted, busy: !!v.busy, phase: v.phase === 'play' ? 'play' : 'roles', over: !!v.over,
   hand: (Array.isArray(v.hand) ? v.hand : []).filter(c => c && sK(c.k)).slice(0, 12).map(c => ({ id: sNum(c.id), k: c.k })),
-  cakes: (Array.isArray(v.cakes) ? v.cakes : []).slice(0, 8).map(n => Math.max(0, Math.min(99, Math.floor(sNum(n))))), el: Math.max(0, Math.min(864e5, sNum(v.el))) });
+  cakes: (Array.isArray(v.cakes) ? v.cakes : []).slice(0, 8).map(n => Math.max(0, Math.min(99, Math.floor(sNum(n))))), el: Math.max(0, Math.min(864e5, sNum(v.el))),
+  duel: !!v.duel, dth: v.duel && Array.isArray(v.dth) ? v.dth.slice(0, 2).map(d => ({ n: Math.max(0, Math.min(200, Math.floor(sNum(d && d.n)))), cs: Math.max(-400, Math.min(400, Math.floor(sNum(d && d.cs)))) })) : null });
 const sSpec = s => {
   s = s && typeof s === 'object' ? s : {};
   const o = { t: ['choose', 'pick', 'role', 'info'].includes(s.t) ? s.t : 'info', title: sHTML(sStr(s.title, 300)), text: sHTML(sStr(s.text, 1200)), html: sHTML(sStr(s.html, 4000)), btn: sStr(s.btn, 40), cancel: !!s.cancel, n: Math.max(0, Math.min(8, sNum(s.n))) };
@@ -1622,9 +1738,9 @@ const sSpec = s => {
 };
 const sFx = (name, a) => {
   a = a && typeof a === 'object' ? a : {};
-  const ref = r => !r || typeof r !== 'object' ? null : r.pile ? (['pDraw', 'pDiss', 'pAbl'].includes(r.pile) ? { pile: r.pile } : null) : r.h !== undefined ? { h: sNum(r.h), cid: sNum(r.cid) } : { p: sNum(r.p) };
+  const ref = r => !r || typeof r !== 'object' ? null : r.pile ? (['pDraw', 'pDiss', 'pAbl', 'pD0', 'pD1'].includes(r.pile) ? { pile: r.pile } : null) : r.h !== undefined ? { h: sNum(r.h), cid: sNum(r.cid) } : { p: sNum(r.p) };
   const o = { pi: sNum(a.pi), from: typeof a.from === 'object' ? ref(a.from) : sNum(a.from), to: typeof a.to === 'object' ? ref(a.to) : sNum(a.to), img: sImg(a.img), ms: Math.min(6000, sNum(a.ms)) || undefined, rot: a.rot === undefined ? undefined : sNum(a.rot), place: !!a.place,
-    claim: sClaim(a.claim), sunk: !!a.sunk, ver: Math.abs(Math.floor(sNum(a.ver))) % 5, k: sK(a.k), text: sStr(a.text, 300), rn: esc(sStr(a.rn, 60)), total: sNum(a.total), np: sNum(a.np), target: sNum(a.target), sum: sNum(a.sum), ok: !!a.ok, kind: sStr(a.kind, 12),
+    claim: sClaim(a.claim), sunk: !!a.sunk, to: esc(sStr(a.to, 24)), own: !!a.own, ver: Math.abs(Math.floor(sNum(a.ver))) % 5, k: sK(a.k), text: sStr(a.text, 300), rn: esc(sStr(a.rn, 60)), total: sNum(a.total), np: sNum(a.np), target: sNum(a.target), sum: sNum(a.sum), ok: !!a.ok, kind: sStr(a.kind, 12),
     cards: (Array.isArray(a.cards) ? a.cards : []).filter(c => c && sK(c.k)).slice(0, 120).map(c => ({ k: c.k, claim: sClaim(c.claim) })) };
   if (name === 'played' && !o.k) return null;
   return o;
@@ -1638,9 +1754,10 @@ const STK = ['coffee', 'timer', 'alarm', 'hit', 'ball', 'fly', 'react', 'cake'];
 const sEnd = X => {
   X = X && typeof X === 'object' ? X : {};
   const w = X.winner || {};
-  return { winner: { side: w.side === 'A' ? 'A' : w.side === 'N' ? 'N' : 'B', kind: sStr(w.kind, 12), why: sStr(w.why, 300) }, hiddenRole: X.hiddenRole === 'A' || X.hiddenRole === 'B' ? X.hiddenRole : null, target: sNum(X.target), setupArgs: null,
+  return { winner: { side: w.side === 'A' ? 'A' : w.side === 'N' ? 'N' : 'B', kind: sStr(w.kind, 12), why: sStr(w.why, 300), wpi: Number.isInteger(w.wpi) && w.wpi >= 0 && w.wpi < 2 ? w.wpi : null }, hiddenRole: X.hiddenRole === 'A' || X.hiddenRole === 'B' ? X.hiddenRole : null, target: sNum(X.target), setupArgs: null,
     players: (Array.isArray(X.players) ? X.players : []).slice(0, 8).map(sPlayer),
     thesis: (Array.isArray(X.thesis) ? X.thesis : []).filter(t => t && t.c && sK(t.c.k)).slice(0, 120).map(t => ({ c: { k: t.c.k }, claim: sClaim(t.claim), by: sStr(t.by, 24) })),
+    duel: !!X.duel, dth: X.duel && Array.isArray(X.dth) ? X.dth.slice(0, 2).map(d => (Array.isArray(d) ? d : []).filter(t => t && t.c && sK(t.c.k)).slice(0, 120).map(t => ({ c: { k: t.c.k }, claim: sClaim(t.claim), by: sStr(t.by, 24), gift: !!t.gift }))) : null,
     st: Object.fromEntries(STK.map(k => [k, (Array.isArray(X.st && X.st[k]) ? X.st[k] : []).slice(0, 8).map(n => Math.max(0, Math.min(999, Math.floor(sNum(n)))))])), dur: Math.max(0, Math.min(864e5, sNum(X.dur))) };
 };
 const sMsg = m => ({ name: sStr(m && m.name, 24), av: sAv(m && m.av), text: sStr(m && m.text, 240), tag: sStr(m && m.tag, 20), sys: !!(m && m.sys), ts: sNum(m && m.ts) });
@@ -1707,7 +1824,8 @@ $('btnRules').onclick = () => localInfo('Kurzregeln', `<p style="color:var(--cha
   <p>Im Zug machst du genau eines: <b>eine Diss-Karte verdeckt in die Diss schreiben</b> und ansagen, was sie ist (lügen erlaubt) – oder <b>eine Aktionskarte ausspielen</b>. Danach ziehst du auf 3 Karten nach.</p>
   <p>Wer 3 Abmahnungen hat (bei 3 Spieler:innen: 4), ist gefeuert. Promovierende dürfen zu Beginn ihres Zuges die Rolle zeigen und einreichen.</p>
   <p>Die Promovierenden gewinnen, wenn die eingereichte Diss das Ziel erreicht oder alle Betrüger:innen gefeuert sind. Die Betrüger:innen gewinnen, wenn die Diss beim Einreichen zu kurz ist, sie nicht mehr in der Unterzahl sind oder der Nachziehstapel leer ist.</p>
-  <p><b>Zu zweit:</b> Aus drei Rollen (∀, ∀, ∅) zieht jede:r eine, die dritte bleibt verdeckt – vielleicht gibt es gar keine:n Betrüger:in. Wird jemand gefeuert, ist das Spiel vorbei: War es die Betrüger:in, gewinnt ∀. Sonst gewinnt die Betrüger:in – oder, wenn es keine gab, niemand. Ohne Betrüger:in gewinnt ihr nur gemeinsam mit einer bestandenen Diss.</p>`, 'Alles klar');
+  <p><b>Zu zweit:</b> Aus drei Rollen (∀, ∀, ∅) zieht jede:r eine, die dritte bleibt verdeckt – vielleicht gibt es gar keine:n Betrüger:in. Wird jemand gefeuert, ist das Spiel vorbei: War es die Betrüger:in, gewinnt ∀. Sonst gewinnt die Betrüger:in – oder, wenn es keine gab, niemand. Ohne Betrüger:in gewinnt ihr nur gemeinsam mit einer bestandenen Diss.</p>
+  <p><b>Duell (zu zweit):</b> Jede:r hat eine eigene Diss. Am Ende jedes Zuges wichtelst du der anderen Person eine Diss-Karte verdeckt mit Ansage zu – sie nimmt an (in ihre Diss) oder schiebt zurück (in deine). Mit einer Chefkontrolle darf sie vorher nachsehen: Gelogen = Abmahnung. Chefkontrolle, KI und Vorgedrängelt wirken auf eine Diss deiner Wahl, Flurfunk zeigt die Hand der anderen Person. Wer eine bestandene Diss einreicht, bekommt die Stelle; durchgefallen = verloren.</p>`, 'Alles klar');
 if (USE_BC && (QS.has('dbg') || location.hash === '#dbg') || location.protocol === 'file:' && location.hash === '#dbg') window.__G = { get S() { return S; }, get VW() { return VW; }, get MODE() { return MODE; }, get NET() { return NET; }, playFx, endScreen, render, playWalk, pickWalk, playAlarm, playCoffee, playTimer, playThrow, gotNote, playCake, nightAdd: ms => { NIGHTADD = ms; updNight(); } };
 if (window.top !== window.self && /github\.io$/.test(location.hostname)) { try { window.top.location = location.href; } catch (e) { document.body.innerHTML = '<p style="padding:20px">Bitte direkt öffnen: ' + esc(location.href) + '</p>'; return; } }
 (() => {
