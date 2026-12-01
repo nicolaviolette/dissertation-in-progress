@@ -867,15 +867,16 @@ function mountCfg(getN, memFn) {
     remember: () => { if ($('optDuel') && ($('optDuel').checked || $('optCoop').checked)) return; try { const m = {}; CFG_ITEMS.forEach(it => { if (!it.dep) m[it.k] = vals[it.k]; }); const all = JSON.parse(localStorage.getItem('dip-cfg2')) || {}; all[Math.max(1, Math.min(8, getN()))] = m; localStorage.setItem('dip-cfg2', JSON.stringify(all)); } catch (e) {} }
   };
 }
-function wireDuel(C, getN) {
-  const upd = (nChanged) => { const n = getN(), solo = n === 1;
+function wireDuel(C, getN, online) {
+  const upd = (nChanged) => { const n = getN(), solo = n === 1 && !online;
     $('duelRow').hidden = n !== 2; if (n !== 2) $('optDuel').checked = false;
     $('coopRow').hidden = n > 2; if (n > 2) $('optCoop').checked = false;
     if (solo) $('optCoop').checked = true; $('optCoop').disabled = solo;
     $('coopOpts').hidden = !$('optCoop').checked; $('optL').closest('label').hidden = n <= 2;
-    if (nChanged && $('optCoop').checked) C.apply(COOP(n)); else if (nChanged && $('optDuel').checked) C.apply(DUEL); };
+    if (nChanged && $('optCoop').checked) C.apply(COOP(n)); else if (nChanged && $('optDuel').checked) C.apply(DUEL); if (online && $('go')) drawGo(); };
   $('optDuel').onchange = () => { if ($('optDuel').checked) { $('optCoop').checked = false; $('coopOpts').hidden = true; C.apply(DUEL); } else C.defaults(); };
-  $('optCoop').onchange = () => { $('coopOpts').hidden = !$('optCoop').checked; if ($('optCoop').checked) { $('optDuel').checked = false; C.apply(COOP(getN())); } else C.defaults(); };
+  $('optCoop').onchange = () => { $('coopOpts').hidden = !$('optCoop').checked; if ($('optCoop').checked) { $('optDuel').checked = false; C.apply(COOP(getN())); } else C.defaults(); if (online && $('go')) drawGo(); };
+  if (online) $('coopBoss').onchange = () => { if ($('go')) drawGo(); };
   upd(); return () => upd(true);
 }
 const modeOf = n => ({ duel: n === 2 && $('optDuel').checked, coop: n <= 2 && $('optCoop').checked || n === 1, boss: $('coopBoss').value, lvl: $('coopLvl').value });
@@ -1026,7 +1027,7 @@ function start(names, optL, house, kreativ, cfg, avs, tokens) {
   S = { setupArgs, roomKey: MODE === 'host' ? roomKey() : null, online: MODE === 'host', code: NET.code, hostTok: MODE === 'host' ? myToken() : null, uid0: uid,
         players: names.map((name, i) => ({ name, token: tokens ? tokens[i] : null, role: roles[i], pers: pp[i % pp.length], av: (avs && avs[i]) || avKey(name) || 'gast', hand: deck.splice(0, cfg.hand), abm: [], shields: 0, fired: false, sunk: false })),
         cfg, fireAt: cfg.fireAt, handN: cfg.hand, draw: deck, thesis: [], discard: [], turn: Math.floor(Math.random() * n), target, house, kreativ, log: [], winner: null, phase: duel || coop ? 'play' : 'roles', ri: 0, two, hiddenRole, duel, dth: duel ? [[], []] : null, coop: coop ? { boss: BOSS[cfg.boss] ? cfg.boss : 'rainer', lvl: BRATE[cfg.lvl] ? cfg.lvl : 'normal', acc: 0 } : null };
-  log(`Neues Spiel mit ${n} Personen. Ziel der Diss: ${target}.`);
+  log(`Neues Spiel mit ${n} ${n === 1 ? 'Person' : 'Personen'}. Ziel der Diss: ${target}.`);
   if (coop) log(`Gemeinsam gegen ${BOSS[S.coop.boss].n}! Ziel der Diss: ${target}.`);
   if (two) log('Zu zweit: Eine dritte Rolle liegt verdeckt in der Mitte – vielleicht gibt es gar keine:n Betrüger:in.');
   if (duel) log('Duell! Jede:r schreibt eine eigene Diss. Am Ende jedes Zuges wird eine Diss-Karte gewichtelt.');
@@ -1645,7 +1646,7 @@ function startScreen() {
   setFirePill(0);
   const resumeLocal = saved && !saved.winner && !saved.online, resumeHost = saved && !saved.winner && saved.online && saved.code;
   $('app').innerHTML = `<div class="sheet startbox" style="margin:10px auto;max-height:none">
-    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 38</small></p>
+    <h2>Neue Promotion starten</h2><p>Wie wollt ihr spielen? <small style="float:right;opacity:.5">Version 39</small></p>
     <div class="modes">
       <button class="mode" id="mHost"><span class="ic">🌐</span><b>Online-Raum eröffnen</b><small>Du bist Gastgeber:in. Die anderen treten mit Code oder Link bei – jede:r am eigenen Handy oder Laptop.</small></button>
       <button class="mode" id="mJoin"><span class="ic">🔑</span><b>Online beitreten</b><small>Mit dem Raum-Code oder dem Einladungslink.</small></button>
@@ -1663,7 +1664,7 @@ function profileScreen(kind, err) {
   const pr = myProfile(); let av = pr.av || null;
   const code = roomFromUrl();
   $('app').innerHTML = `<div class="sheet" style="margin:10px auto;max-height:none">
-    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 38</small></h2>
+    <h2>${kind === 'host' ? 'Online-Raum eröffnen' : 'Online beitreten'} <small style="float:right;opacity:.5;font-size:13px;font-weight:400">Version 39</small></h2>
     ${err ? `<p class="warnbox">${esc(err)}</p>` : ''}
     <div class="setup"><label>Dein Name und Bild</label>
       <div class="nm"><button type="button" class="avb" id="pAv" title="Bild wählen"></button><input id="pName" value="${esc(pr.name || '')}" placeholder="Name" maxlength="20" autocomplete="nickname"></div>
@@ -1779,41 +1780,48 @@ function hostLobby() {
     <h4 class="lh">Am Tisch <span id="pcount"></span></h4><div class="plist" id="plist"></div>
     <div class="setup" style="margin-top:12px"><label class="chk"><input type="checkbox" id="optSpect" ${NET.allowSpect === false ? '' : 'checked'}> Zuschauer:innen zulassen (wer während einer Runde über den Link kommt, darf zuschauen und chatten)</label><label class="chk"><input type="checkbox" id="optHostPlays" ${NET.hostPlays === false ? '' : 'checked'}> Ich spiele selbst mit (aus = dieses Gerät ist nur der Spieltisch, z. B. auf einem großen Bildschirm – dann kann auch die Gastgeber:in nichts sehen, was sie nicht sehen soll)</label>${cfgHtml}
       <p class="hint">Bleib bitte während des Spiels auf dieser Seite – dein Gerät ist der Spieltisch. Wer die Verbindung verliert, kommt über denselben Link automatisch wieder rein.</p>
+      <p class="hint" id="soloHint" hidden>Allein? Hak oben „Gemeinsam gegen die Chefs“ an – dann kannst du solo gegen einen Chef spielen, und andere können zuschauen.</p>
       <div class="row"><button class="pri" id="go">Spiel starten</button></div></div></div>`;
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('copy').textContent = 'Kopiert ✓'; } catch (e) { $('lnk').select(); document.execCommand && document.execCommand('copy'); $('copy').textContent = 'Kopiert ✓'; } setTimeout(() => { if ($('copy')) $('copy').textContent = 'Link kopieren'; }, 1800); };
   if ($('share')) $('share').onclick = () => navigator.share({ title: 'Dissertation in Progress', text: `Komm in meinen Raum ${NET.code}!`, url: link }).catch(() => {});
   const st = NET.settings || {};
   if (st.optL) $('optL').checked = true; if (st.house) $('optU').value = st.house;
-  NET.cfgC = mountCfg(() => Math.max(2, NET.lobby.length), n => Object.assign(loadMem(n), st.cfg || {}));
-  NET.updDuel = wireDuel(NET.cfgC, () => Math.max(2, NET.lobby.length));
+  NET.cfgC = mountCfg(() => Math.max(1, lobbyN()), n => Object.assign(loadMem(n), st.cfg || {}));
+  NET.updDuel = wireDuel(NET.cfgC, () => Math.max(1, lobbyN()), true);
   if (st.cfg && st.cfg.duel) { $('optDuel').checked = true; }
   if (st.cfg && st.cfg.coop) { $('optCoop').checked = true; $('coopOpts').hidden = false; if (BOSS[st.cfg.boss]) $('coopBoss').value = st.cfg.boss; if (BRATE[st.cfg.lvl]) $('coopLvl').value = st.cfg.lvl; }
   drawLobbyList();
   $('go').onclick = () => {
-    if (NET.lobby.length < 2) return;
+    if (!canGo()) return;
     if (!NET.cfgC.sum()) return;
     NET.cfgC.remember();
-    NET.settings = { optL: $('optL').checked, house: $('optU').value.trim(), kreativ: NET.cfgC.kreativ(), cfg: { ...NET.cfgC.vals, ...modeOf(Math.max(2, NET.lobby.length)) } };
+    NET.settings = { optL: $('optL').checked, house: $('optU').value.trim(), kreativ: NET.cfgC.kreativ(), cfg: { ...NET.cfgC.vals, ...modeOf(Math.max(1, lobbyN())) } };
     hostStartGame();
   };
   lobbyChanged();
 }
+function lobbyN() { return NET.lobby.filter(e => e.token !== 'host' || NET.hostPlays !== false).length; }
+function canGo() { const n = lobbyN(); return n >= 2 || n === 1 && !!$('optCoop') && $('optCoop').checked; }
+function drawGo() { const n = lobbyN(), b = $('go'); if (!b) return; b.disabled = !canGo();
+  b.textContent = n === 1 ? ($('optCoop').checked ? `Allein gegen ${BOSS[$('coopBoss').value].n} starten` : 'Noch 1 Person fehlt – oder allein gegen die Chefs') : n < 1 ? 'Noch niemand am Tisch' : `Spiel mit ${n} starten`;
+  if ($('plist') && $('plist').dataset.solo !== String(n === 1 && $('optCoop').checked)) { $('plist').dataset.solo = String(n === 1 && $('optCoop').checked); drawLobbyList(); }
+  if ($('soloHint')) $('soloHint').hidden = !(n === 1 && !$('optCoop').checked); }
 function drawLobbyList() {
   const players = () => NET.lobby.filter(e => e.token !== 'host' || NET.hostPlays !== false);
   const n = players().length;
   if ($('optSpect')) $('optSpect').onchange = () => { NET.allowSpect = $('optSpect').checked; };
   if ($('optHostPlays')) $('optHostPlays').onchange = () => { NET.hostPlays = $('optHostPlays').checked; drawLobbyList(); };
   $('plist').innerHTML = NET.lobby.map((e, i) => `<div class="pl ${e.token === 'host' || NET.byToken[e.token] ? '' : 'off'}">${avOf(e)}<b>${esc(e.name)}</b>${e.token === 'host' ? `<span class="hosttag">${NET.hostPlays === false ? 'nur Spieltisch' : 'Gastgeber:in'}</span>` : `<button class="kick" data-k="${i}" title="Entfernen">✕</button>`}</div>`).join('')
-    + Array.from({ length: Math.max(0, 2 - n) }, () => '<div class="pl empty"><div class="av"><span class="ini" style="background:rgba(255,255,255,.08)">?</span></div><b>wartet …</b></div>').join('');
+    + Array.from({ length: n === 1 && $('optCoop') && $('optCoop').checked ? 0 : Math.max(0, 2 - n) }, () => '<div class="pl empty"><div class="av"><span class="ini" style="background:rgba(255,255,255,.08)">?</span></div><b>wartet …</b></div>').join('');
   $('pcount').textContent = `(${n}/8)`;
-  $('go').disabled = n < 2; $('go').textContent = n < 2 ? 'Noch 1 Person fehlt' : `Spiel mit ${n} starten`;
+  drawGo();
   $('plist').onclick = e => { const b = e.target.closest('.kick'); if (!b) return; const en = NET.lobby[+b.dataset.k]; if (!en) return; NET.banned = NET.banned || {}; NET.banned[en.token] = 1; const c = NET.byToken[en.token]; if (c) { c.send({ t: 'deny', msg: 'Die Gastgeber:in hat dich aus dem Raum entfernt.' }); setTimeout(() => c.close(), 300); delete NET.byToken[en.token]; } NET.lobby = NET.lobby.filter(x => x !== en); lobbyChanged(); };
   if (NET.cfgC) { NET.cfgC.refresh(); if (NET.updDuel) NET.updDuel(); }
 }
 function hostStartGame() {
   NET.lobby = NET.lobby.filter(e => e.token === 'host' || NET.byToken[e.token]);
   const live = NET.lobby.filter(e => e.token !== 'host' || NET.hostPlays !== false);
-  if (live.length < 2) return hostLobby();
+  if (live.length < 2 && !(live.length === 1 && NET.settings && NET.settings.cfg && NET.settings.cfg.coop)) return hostLobby();
   ME = live.findIndex(e => e.token === 'host');
   const st = NET.settings || {}; const n = live.length;
   const cfg = { ...(st.cfg || {}) }; CFG_ITEMS.forEach(it => { if (cfg[it.k] === undefined || it.dep && n !== (st.n || n)) cfg[it.k] = cfgDefault(it, n); });
